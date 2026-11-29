@@ -80,15 +80,6 @@ const TR=l=>l.tr||[{f:l.fecha,m:l.monto,t:l.tasa||TASA}];
 function fst(f){const a=cats(f,1)[0],d=Math.round((a-f)/864e5);return{a,d,skip:d<=7,mf:d<=7?1+d/14:d<=13?d/14:1}}
 function cs(from,n){const a=cats(from,n+1);return fst(from).skip?a.slice(1):a.slice(0,n)}
 // Interés de la catorcena d (mitad de la tasa por tramo); cp = capital pagado antes de d (se aplica al tramo más antiguo primero)
-function ia(d,tr,cp){let r=cp,x=0;const act=tr.map(t=>{const take=Math.min(r,t.m);r-=take;return{t,b:t.m-take}}).filter(o=>P(o.t.f)<d);let ex=Math.ceil(act.reduce((a,o)=>a+o.b,0)/500)*500-act.reduce((a,o)=>a+o.b,0);act.forEach(o=>{if(o.b>0&&ex){o.b+=ex;ex=0}const f=P(o.t.f),s=fst(f),c=s.skip?cats(f,2)[1]:s.a;if(d<c)return;x+=o.b*(o.t.t||TASA)/200*(iso(d)==iso(c)?s.mf:1)});return Math.ceil(x/10-1e-9)*10}
-function proj(monto,tasa,modo,ab,n,fecha,tr){tr=tr||[{f:fecha,m:monto,t:tasa}];const ds=cs(P(fecha),n);let cp=0,r=[];ds.forEach(d=>{const bal=tr.filter(t=>P(t.f)<d).reduce((a,t)=>a+t.m,0)-cp,int=ia(d,tr,cp),cap=modo=='capital'?Math.min(ab,Math.max(0,bal)):0;r.push({d,bal,int,cap,tot:int+cap});cp+=cap});return{r,fin:tr.reduce((a,t)=>a+t.m,0)-cp}}
-function st(l,hoy=today()){const tr=TR(l),pg=l.pagos.filter(p=>P(p.fecha)<=hoy).slice().sort((a,b)=>a.fecha<b.fecha?-1:1),n=Math.max(0,Math.floor((hoy-P(l.fecha))/864e5/14)+1),ds=cats(P(l.fecha),n+1).filter(d=>d<=hoy);
-let k=0,cp=0,ip=0,acc=0,pend=0,ci=0;const al={};
-const pay=p=>{const i=Math.min(p.monto,pend);pend-=i;ip+=i;const c=p.monto-i;cp+=c;al[p.id]={i,c}};
-ds.forEach(d=>{while(k<pg.length&&P(pg[k].fecha)<d)pay(pg[k++]);const I=ia(d,tr,cp);acc+=I;pend+=I;if(iso(d)==iso(hoy))ci=I});
-while(k<pg.length)pay(pg[k++]);
-const mt=tr.filter(t=>P(t.f)<=hoy).reduce((a,t)=>a+t.m,0),capP=Math.max(0,mt-cp);return{cp,ip,acc,capP,intP:pend,debe:capP+pend,ci,al}}
-function futD(l,ds){const s=st(l),tr=TR(l);return{s,r:ds.map(d=>{const i=ia(d,tr,s.cp);return{d,bal:s.capP,int:i,cap:0,tot:i}}),fin:s.capP}}
 const futN=(l,n)=>futD(l,cats(today(),n));
 const alt=(s,p)=>{const a=s.al[p.id];return a?'Interés '+M(a.i)+' · Capital '+M(a.c):''};
 function tot(){let pr=0,ac=0,ip=0,pag=0,mo=0;S.loans.filter(l=>P(l.fecha)<=today()).forEach(l=>{const s=st(l);pr+=s.capP;ac+=s.acc;ip+=s.ip;mo+=TR(l).filter(t=>P(t.f)<=today()).reduce((a,t)=>a+t.m,0);pag+=s.cp+s.ip});return{pr,ac,ip,disp:(+S.fondo||0)-mo+pag}}
@@ -107,7 +98,6 @@ function simbar(){return`<div class="card" style="margin-top:0"><div class="k">N
 function cd(){const y=new Date(today());y.setDate(y.getDate()-1);return CD||iso(cats(y,1)[0])}
 function isCat(X){return !!S.ancla&&Math.round((P(X)-P(S.ancla))/864e5)%14==0}
 function due(l,X){const s=st(l,P(X));return s.ci>0?{d:P(X),int:s.ci,cap:0,tot:s.ci}:null}
-function cobRows(X){return S.loans.map(l=>({l,row:due(l,X),s:st(l,P(X))})).filter(x=>x.row&&x.s.debe>0)}
 function cmv(n){const d=P(cd());d.setDate(d.getDate()+n);CD=iso(d);render()}
 function cobCard(){const X=cd(),r=cobRows(X),sum=r.reduce((a,x)=>a+x.row.tot,0);return`<div class="card"><div class="k">Próxima catorcena: ${D(P(X))}</div><div class="v">${M(sum)} por cobrar</div><div class="mu">${r.length} cliente(s)</div><div class="mu" style="margin-top:4px">Siguientes catorcenas: ${[0,1,2,3].map(i=>{const d=P(X);d.setDate(d.getDate()+14*i);return D(d)}).join(' · ')}</div><button onclick="go('cob')">Ver cobros y mensajes</button></div>`}
 function cobros(){const X=cd(),rows=cobRows(X),sum=rows.reduce((a,x)=>a+x.row.tot,0);
