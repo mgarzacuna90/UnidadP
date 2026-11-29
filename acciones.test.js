@@ -1,0 +1,114 @@
+// Pruebas de acciones que hoy no tocan la base: abonos, mensajes de cobro y "Cargar abono".
+// Se simulan los campos de pantalla; render/toast/alert/modal/save se sustituyen por espías.
+// Ejecutar:  node tests/acciones.test.js     (RAIZ=/ruta/otro/repo para probar otra copia del código)
+process.env.TZ = 'UTC';
+const assert = require('assert'), fs = require('fs'), path = require('path');
+const { crearMotor } = require('./cargar.js');
+const prest = JSON.parse(fs.readFileSync(path.join(__dirname, 'datos_demo.json'), 'utf8'));
+const cids = [...new Set(prest.map(l => l.cid))];
+let ok = 0, fallos = 0;
+async function prueba(nombre, fn) { try { await fn(); ok++; console.log('  ok   ' + nombre); } catch (e) { fallos++; console.log('  FALLA ' + nombre + '\n         ' + String(e.message).split('\n')[0]); } }
+
+function nuevo(extra) {
+  const est = { fondo: 100000, banks: [{ id: 'b1', banco: 'B', titular: 'T', cuenta: '1' }],
+    clientes: cids.map((c, i) => ({ id: c, nombre: 'Cliente ' + (i + 1), tel: '5512345678' })),
+    loans: prest.map(l => Object.assign({ hist: [] }, l, { pagos: l.pagos.map(p => Object.assign({ img: null }, p)) })),
+    ancla: '2026-11-04', env: {}, log: [], seed1: true, seed2: true, seed3: true, seed4: true, seed5: true };
+  const m = crearMotor(est);
+  m.run("S.sim='2026-11-29'");
+  m.dom = {}; m.back = 0; m.visibles = [];
+  m.ctx = { alerts: [], toasts: [], modals: [], renders: 0, saves: 0, cierres: 0 };
+  const c = m.ctx;
+  m.document = { querySelector: s => m.dom[s] || { value: '', files: [], classList: { toggle() {}, add() {}, remove() {} }, style: {} },
+    querySelectorAll: () => m.visibles, createElement: () => ({ style: {}, classList: {} }), body: { append() {} }, getElementById: () => null };
+  m.history = { pushState() {}, replaceState() {}, back() { m.back++; } };
+  m.window.__c = c;
+  m.run("alert=function(t){__c.alerts.push(t)};toast=function(t){__c.toasts.push(t)};modal=function(h){__c.modals.push(String(h))};render=function(){__c.renders++};SAVE_MS=60000");
+  m.run("window._me='yo@x.com'");
+  return m;
+}
+const S = (m, c) => JSON.parse(m.run('JSON.stringify(' + c + ')'));
+const campos = (m, o) => Object.keys(o).forEach(k => { m.dom[k] = o[k]; });
+
+(async () => {
+console.log('abono desde el detalle (abono)');
+await prueba('abono válido: se agrega, se refresca, avisa y queda en el historial con el nombre', async () => {
+  const m = nuevo(), l = S(m, 'S.loans[4]'); campos(m, { '#pm': { value: '100' }, '#pf': { value: '2026-11-29' }, '#pi': { files: [] } });
+  await m.run(`abono('${l.id}')`);
+  const n = S(m, 'S.loans[4].pagos'); assert.strictEqual(n.length, 1); assert.strictEqual(n[0].monto, 100);
+  assert.strictEqual(m.ctx.renders, 1); assert.deepStrictEqual(m.ctx.toasts, ['Abono guardado']);
+  assert.strictEqual(S(m, 'S.log.length'), 1); assert.strictEqual(S(m, 'S.log[0].txt'), 'Abono de $100.00 a Cliente 5'); assert.strictEqual(S(m, 'S.log[0].u'), 'yo@x.com'); });
+await prueba('abono con comprobante: el historial lo indica', async () => {
+  const m = nuevo(), l = S(m, 'S.loans[4]'); campos(m, { '#pm': { value: '50' }, '#pf': { value: '2026-11-29' }, '#pi': { files: [{}] } });
+  m.run("prep=async function(f){return{img:'data:image/jpeg;base64,AAAA'}}");
+  await m.run(`abono('${l.id}')`);
+  assert.strictEqual(S(m, 'S.log[0].txt'), 'Abono de $50.00 a Cliente 5 (con comprobante)'); assert.strictEqual(S(m, 'S.loans[4].pagos[0].img'), 'data:image/jpeg;base64,AAAA'); });
+await prueba('sin monto: avisa y no registra nada', async () => {
+  const m = nuevo(), l = S(m, 'S.loans[4]'); campos(m, { '#pm': { value: '' } });
+  await m.run(`abono('${l.id}')`);
+  assert.deepStrictEqual(m.ctx.alerts, ['Escribe el monto']); assert.strictEqual(S(m, 'S.loans[4].pagos.length'), 0); assert.strictEqual(S(m, 'S.log.length'), 0); });
+await prueba('error al procesar el comprobante: modal de error y nada se registra', async () => {
+  const m = nuevo(), l = S(m, 'S.loans[4]'); campos(m, { '#pm': { value: '10' }, '#pi': { files: [{}] } });
+  m.run("prep=async function(f){return{err:'Archivo muy grande'}}");
+  await m.run(`abono('${l.id}')`);
+  assert.ok(/No se guardó el abono/.test(m.ctx.modals[0]) && /Archivo muy grande/.test(m.ctx.modals[0])); assert.strictEqual(S(m, 'S.loans[4].pagos.length'), 0); assert.strictEqual(S(m, 'S.log.length'), 0); });
+
+console.log('abono rápido (abonoQ)');
+await prueba('abono válido: se agrega, cierra, refresca, avisa y queda en el historial', async () => {
+  const m = nuevo(), l = S(m, 'S.loans[4]'); campos(m, { '#qc': { value: l.id }, '#qm': { value: '70' }, '#qf': { value: '' }, '#qi': { files: [] } });
+  await m.run('abonoQ()');
+  const p = S(m, 'S.loans[4].pagos'); assert.strictEqual(p.length, 1); assert.strictEqual(p[0].monto, 70); assert.strictEqual(p[0].fecha, '2026-11-29');
+  assert.strictEqual(m.ctx.renders, 1); assert.deepStrictEqual(m.ctx.toasts, ['Abono guardado']);
+  assert.strictEqual(S(m, 'S.log[0].txt'), 'Abono de $70.00 a Cliente 5'); });
+await prueba('sin elegir cliente: avisa y no registra', async () => {
+  const m = nuevo(); campos(m, { '#qc': { value: '' }, '#qm': { value: '70' } }); await m.run('abonoQ()');
+  assert.deepStrictEqual(m.ctx.alerts, ['Elige para quién es el abono']); assert.strictEqual(S(m, 'S.log.length'), 0); });
+await prueba('sin cantidad: avisa y no registra', async () => {
+  const m = nuevo(), l = S(m, 'S.loans[4]'); campos(m, { '#qc': { value: l.id }, '#qm': { value: '' } }); await m.run('abonoQ()');
+  assert.deepStrictEqual(m.ctx.alerts, ['Escribe la cantidad']); assert.strictEqual(S(m, 'S.loans[4].pagos.length'), 0); });
+await prueba('si la ventana ya se cerró y quedó un estado de historial pendiente, se regresa una vez', async () => {
+  const m = nuevo(), l = S(m, 'S.loans[4]'); campos(m, { '#qc': { value: l.id }, '#qm': { value: '70' }, '#qi': { files: [] } });
+  m.run('window._qaP=true'); m.visibles = []; await m.run('abonoQ()');
+  assert.strictEqual(m.back, 1); assert.strictEqual(m.run('window._qaP'), false); });
+await prueba('si todavía hay una ventana abierta, no se regresa en el historial', async () => {
+  const m = nuevo(), l = S(m, 'S.loans[4]'); campos(m, { '#qc': { value: l.id }, '#qm': { value: '70' }, '#qi': { files: [] } });
+  m.run('window._qaP=true'); m.visibles = [{ remove() {} }]; await m.run('abonoQ()');
+  assert.strictEqual(m.back, 0); assert.strictEqual(m.run('window._qaP'), true); });
+await prueba('también se regresa cuando el abono se rechazó (sin cantidad)', async () => {
+  const m = nuevo(), l = S(m, 'S.loans[4]'); campos(m, { '#qc': { value: l.id }, '#qm': { value: '' } });
+  m.run('window._qaP=true'); m.visibles = []; await m.run('abonoQ()'); assert.strictEqual(m.back, 1); });
+await prueba('error de comprobante: modal de error y también se regresa en el historial', async () => {
+  const m = nuevo(), l = S(m, 'S.loans[4]'); campos(m, { '#qc': { value: l.id }, '#qm': { value: '5' }, '#qi': { files: [{}] } });
+  m.run("prep=async function(f){return{err:'mal archivo'}}"); m.run('window._qaP=true'); m.visibles = []; await m.run('abonoQ()');
+  assert.ok(/mal archivo/.test(m.ctx.modals[0])); assert.strictEqual(m.back, 1); assert.strictEqual(S(m, 'S.log.length'), 0); });
+
+console.log('"Cargar abono" (qAbono)');
+await prueba('no lista a quien ya liquidó todo', async () => {
+  const m = nuevo(); m.run("S.loans.forEach(l=>{if(l.cid==='16a0583')l.pagos.push({id:'zz',fecha:'2026-11-27',monto:99999,img:null})})");
+  m.run('qAbono()'); const h = m.ctx.modals[0];
+  assert.ok(/Cargar abono/.test(h)); const nom = S(m, "cli('16a0583').nombre"); assert.ok(!h.includes('>' + nom + '<'), 'aparece un cliente liquidado');
+  assert.ok(h.includes('Cliente 1')); });
+await prueba('si todo está liquidado, pide crear un préstamo', async () => {
+  const m = nuevo(); m.run("S.loans.forEach(l=>{l.pagos.push({id:'z'+l.id,fecha:'2026-11-27',monto:99999,img:null})})");
+  m.run('qAbono()'); assert.ok(/Primero crea un préstamo/.test(m.ctx.modals[0])); });
+await prueba('qAbono no deja cambiada la lista de préstamos', async () => {
+  const m = nuevo(); const n = S(m, 'S.loans.length'); m.run('qAbono()'); assert.strictEqual(S(m, 'S.loans.length'), n); });
+
+console.log('mensajes de cobro (msg, cpMsg, cobros)');
+await prueba('msg con fecha: recuerda qué mensaje se está viendo', async () => {
+  const m = nuevo(), l = S(m, 'S.loans[4]'); m.run(`msg('${l.id}','2026-12-02')`);
+  assert.deepStrictEqual(S(m, 'window._mk'), [l.id, '2026-12-02']); assert.ok(/Mensaje para Cliente 5/.test(m.ctx.modals[0])); });
+await prueba('msg sin fecha: usa la siguiente catorcena', async () => {
+  const m = nuevo(), l = S(m, 'S.loans[4]'); m.run(`msg('${l.id}')`); assert.deepStrictEqual(S(m, 'window._mk'), [l.id, '2026-12-02']); });
+await prueba('cpMsg: marca el mensaje como enviado con usuario y se refleja en Cobros', async () => {
+  const m = nuevo(), l = S(m, 'S.loans[4]'); m.run('navigator={clipboard:{writeText:()=>Promise.resolve()}}');
+  const antes = m.run('cobros()'); assert.ok(!/Mensaje enviado/.test(antes));
+  m.run(`cpMsg('${l.id}','2026-12-02')`);
+  const e = S(m, `S.env['${l.id}|2026-12-02']`); assert.strictEqual(e.u, 'yo@x.com'); assert.ok(e.t);
+  const h = m.run('cobros()'); assert.ok(/✓ Mensaje enviado/.test(h)); assert.ok(/Copiar de nuevo/.test(h));
+  assert.strictEqual((h.match(/Copiar de nuevo/g) || []).length, 1); });
+await prueba('cobros: los clientes sin mensaje enviado siguen con "Copiar mensaje"', async () => {
+  const m = nuevo(); const h = m.run('cobros()'); assert.ok(/Copiar mensaje/.test(h)); assert.ok(/<h2>Mensajes de cobro<\/h2>/.test(h)); });
+
+console.log(`\n${ok} pasaron, ${fallos} fallaron`); process.exit(fallos ? 1 : 0);
+})();

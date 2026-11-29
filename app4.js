@@ -67,8 +67,6 @@ function ver(a,b){const p=S.loans.find(x=>x.id==a).pagos.find(x=>x.id==b),pdf=St
 render();
 window._me='';window.sb.auth.getSession().then(r=>{window._me=(r.data.session&&r.data.session.user&&r.data.session.user.email)||''});
 function lg(txt){(S.log=S.log||[]).push({t:new Date().toISOString(),u:window._me||'',txt});if(S.log.length>1000)S.log=S.log.slice(-1000);save()}
-const _ab0=abono;abono=async function(id){const l=S.loans.find(x=>x.id==id),n0=l?l.pagos.length:0;await _ab0(id);if(l&&l.pagos.length>n0){const p=l.pagos[l.pagos.length-1];lg('Abono de '+M(p.monto)+' a '+cli(l.cid).nombre+(p.img?' (con comprobante)':''))}};
-const _abq0=abonoQ;abonoQ=async function(){const l=S.loans.find(x=>x.id==$('#qc').value),n0=l?l.pagos.length:0;await _abq0();if(l&&l.pagos.length>n0){const p=l.pagos[l.pagos.length-1];lg('Abono de '+M(p.monto)+' a '+cli(l.cid).nombre+(p.img?' (con comprobante)':''))}};
 const _dr0=doRe;doRe=function(id){const l=S.loans.find(x=>x.id==id),t0=l?TR(l).length:0,m=+$('#rm').value,t=+$('#rt').value;_dr0(id);if(l&&TR(l).length>t0)lg('Reestructura a '+cli(l.cid).nombre+': +'+M(m)+' (interés '+t+'%)')};
 function hlogV(){const a=(S.log||[]).slice().reverse();return`<h2>Historial de movimientos</h2><div class="card">${a.map(e=>{const d=new Date(e.t);return`<div class="row" style="align-items:flex-start"><div><div class="mu">${D(d)} ${d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}</div><div>${esc(e.txt)}</div></div><div class="mu" style="text-align:right;word-break:break-all">${esc(e.u||'')}</div></div>`}).join('')||'<div class="mu">Aún no hay movimientos registrados.</div>'}</div>`}
 function logReset(){modal('<h3>¿Reiniciar el historial?</h3><p class="mu">Se borrarán todos los movimientos registrados. Los préstamos, abonos y clientes no se tocan. No se puede deshacer.</p><button class="r" style="padding:9px 14px" onclick="doLogReset()">Sí, reiniciar</button>')}
@@ -81,7 +79,6 @@ function liq(l){return P(l.fecha)<=today()&&st(l).debe<0.5}
 function loans(){const act=S.loans.filter(l=>!liq(l)),nl=S.loans.length-act.length;return`<h2>Préstamos</h2><div style="display:flex;gap:8px"><button style="flex:1;margin:0" onclick="go('new')">+ Crear préstamo</button><button class="s" style="flex:1;margin:0" onclick="go('loan:liq')">Liquidados (${nl})</button></div><div class="card" style="margin-top:10px">${act.map(rowL).join('')||'<div class="mu">Sin préstamos.</div>'}</div>`}
 function liqV(){const a=S.loans.filter(liq).sort((x,y)=>x.fecha<y.fecha?1:-1);return`<h2>Préstamos liquidados</h2><div class="card">${a.map(rowL).join('')||'<div class="mu">Aún no hay préstamos liquidados.</div>'}</div>`}
 const _dt1=detalle;detalle=function(id){if(id==='liq')return liqV();const h=_dt1(id),l=S.loans.find(x=>x.id==id);if(!l)return h;const a=atr(l);return liq(l)?h.replace('</h2>','</h2><div style="color:#16a34a;font-weight:700">Liquidado</div>'):a?h.replace('</h2>','</h2><div style="color:'+(a>=2?'#ef4444':'#f97316')+';font-weight:700">'+(a>=2?a+' pagos vencidos sin abono':'Atraso de 1 pago')+'</div>'):h};
-const _qa0=qAbono;qAbono=function(){const all=S.loans;S.loans=all.filter(l=>!liq(l));try{_qa0()}finally{S.loans=all}};
 render();
 const TOPE=5000;
 const _dr1=doRe;doRe=function(id){const l=S.loans.find(x=>x.id==id),m=+$('#rm').value;if(l&&m>0){const e=chk(l.cid,m);if(e)return modal('<h3>No se puede reestructurar</h3><p class="mu">'+e+'</p>')}return _dr1(id)};
@@ -89,10 +86,7 @@ function ordL(){S.loans.sort((a,b)=>a.fecha<b.fecha?1:a.fecha>b.fecha?-1:0)}
 const _r2=render;render=function(){ordL();_r2()};
 function cobRows(X){return S.loans.map(l=>({l,row:due(l,X),s:st(l,P(X))})).filter(x=>x.row&&x.s.intP>0.5)}
 function mkEnv(){const k=window._mk;if(!k)return;(S.env=S.env||{})[k[0]+'|'+k[1]]={t:new Date().toISOString(),u:window._me||''};save();render()}
-const _mg0=msg;msg=function(id,X){window._mk=[id,X||iso(cats(today(),1)[0])];_mg0(id,X)};
-const _cm0=cpMsg;cpMsg=function(id,X){window._mk=[id,X];_cm0(id,X);mkEnv()};
 const _m1=modal;modal=function(h){h=String(h);if(h.includes('<h3>Mensaje para')){h=h.replace('<a href="https://wa.me/','<a onclick="mkEnv()" href="https://wa.me/').replace('<button onclick="cp()">Copiar</button>','<button onclick="cp();mkEnv()">Copiar</button>')}return _m1(h)};
-const _cb0=cobros;cobros=function(){let h=_cb0();const X=cd();Object.keys(S.env||{}).forEach(k=>{const [id,x]=k.split('|');if(x!==X)return;const e=S.env[k],d=new Date(e.t),o=`<button onclick="cpMsg('${id}','${X}')">Copiar mensaje</button>`;h=h.split(o).join(`<div style="color:#16a34a;font-weight:700;margin-top:6px">✓ Mensaje enviado · ${D(d)} ${d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}${e.u?' · '+esc(e.u):''}</div><button onclick="cpMsg('${id}','${X}')">Copiar de nuevo</button>`)});return h};
 wr('cobCard',[['+ Cargar abono</button></div>',`+ Cargar abono</button></div><button style="display:block;width:100%;margin:8px 0 0" onclick="go('new')">+ Crear préstamo</button>`]]);
 const _cf1=cfg;cfg=function(){return _cf1().split('<h2>Reporte total</h2>').join('<h2>Reportes</h2>').split(`<button style="display:block;width:100%;margin:0 0 8px;border:1px solid var(--ac)" onclick="repTotal()">Descargar reporte total</button><button class="s" style="display:block;width:100%;margin:0 0 8px" onclick="csvTotal()">Descargar CSV</button>`).join(`<button style="display:block;width:100%;margin:0 0 8px;border:1px solid var(--ac)" onclick="repInv()">Reporte inversionistas (PDF)</button><button class="s" style="display:block;width:100%;margin:0 0 8px" onclick="repXls()">Reporte general (Excel)</button>`)};
 function invRows(){const rows=S.loans.slice().sort((a,b)=>cli(a.cid).nombre.localeCompare(cli(b.cid).nombre,'es',{sensitivity:'base'})||(a.fecha<b.fecha?1:-1)).map(l=>{const s=st(l);return{n:cli(l.cid).nombre,p:l.monto,i:s.acc,d:s.debe}});return{rows,tp:rows.reduce((a,r)=>a+r.p,0),ti:rows.reduce((a,r)=>a+r.i,0),td:rows.reduce((a,r)=>a+r.d,0),disp:tot().disp}}
@@ -165,5 +159,4 @@ function qaPush(){if(!window._qaP){try{history.pushState({v:V,qa:1},'');H++;wind
 function qaClose(){if(window._qaP)history.back();else closeM()}
 const _m4=modal;modal=function(h){h=String(h);const qa=h.includes('<h3>Cargar abono</h3>')||h.includes('<h3>Abono de ');const r=_m4(h);if(qa){const ms=document.querySelectorAll('.md'),m=ms[ms.length-1];if(m){const bs=m.querySelectorAll('button'),b=bs[bs.length-1];if(b&&b.textContent==='Cerrar')b.remove();m.onclick=e=>{if(e.target==m)qaClose()}}qaPush()}return r};
 addEventListener('popstate',()=>{if(window._qaP){window._qaP=false;closeM()}});
-const _abq1=abonoQ;abonoQ=async function(){await _abq1();if(window._qaP&&!document.querySelectorAll('.md').length){window._qaP=false;history.back()}};
 render();
