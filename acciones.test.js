@@ -9,22 +9,22 @@ const cids = [...new Set(prest.map(l => l.cid))];
 let ok = 0, fallos = 0;
 async function prueba(nombre, fn) { try { await fn(); ok++; console.log('  ok   ' + nombre); } catch (e) { fallos++; console.log('  FALLA ' + nombre + '\n         ' + String(e.message).split('\n')[0]); } }
 
-function nuevo(real) {
+function nuevo(real, modalReal) {
   const est = { fondo: 100000, banks: [{ id: 'b1', banco: 'B', titular: 'T', cuenta: '1' }],
     clientes: cids.map((c, i) => ({ id: c, nombre: 'Cliente ' + (i + 1), tel: '5512345678' })),
     loans: prest.map(l => Object.assign({ hist: [] }, l, { pagos: l.pagos.map(p => Object.assign({ img: null }, p)) })),
     ancla: '2026-11-04', env: {}, log: [], seed1: true, seed2: true, seed3: true, seed4: true, seed5: true };
   const m = crearMotor(est);
   m.run("S.sim='2026-11-29'");
-  m.dom = {}; m.back = 0; m.visibles = [];
-  m.ctx = { alerts: [], toasts: [], modals: [], renders: 0, saves: 0, cierres: 0 };
+  m.dom = {}; m.back = 0; m.visibles = []; m.modales = [];
+  m.ctx = { alerts: [], toasts: [], modals: [], gos: [], qaPush: 0, qaClose: 0, renders: 0, saves: 0, cierres: 0 };
   const c = m.ctx;
   m.els = {}; const el = s => m.els[s] || (m.els[s] = { value: '', files: [], innerHTML: '', ops: [], style: {}, classList: { toggle(c, on) { m.els[s].ops.push('toggle ' + c + ' ' + on); }, add(c) { m.els[s].ops.push('add ' + c); }, remove(c) { m.els[s].ops.push('remove ' + c); } } });
   m.document = { querySelector: s => m.dom[s] || el(s),
-    querySelectorAll: () => m.visibles, createElement: () => ({ style: {}, classList: {} }), body: { append() {} }, getElementById: () => null };
+    querySelectorAll: () => m.visibles, createElement: () => { const e = { style: {}, classList: {}, className: '', innerHTML: '', onclick: null, removed: false, remove() { e.removed = true; }, cerrar: { textContent: 'Cerrar', removed: false, remove() { this.removed = true; } }, querySelectorAll: s => s === 'button' ? [e.cerrar] : [] }; return e; }, body: { append(x) { m.modales.push(x); } }, getElementById: () => null };
   m.history = { pushState() {}, replaceState() {}, back() { m.back++; } };
   m.window.__c = c;
-  m.run("alert=function(t){__c.alerts.push(t)};toast=function(t){__c.toasts.push(t)};modal=function(h){__c.modals.push(String(h))};" + (real ? "" : "render=function(){__c.renders++};") + "SAVE_MS=60000");
+  m.run("alert=function(t){__c.alerts.push(t)};toast=function(t){__c.toasts.push(t)};go=function(v){__c.gos.push(v)};qaPush=function(){__c.qaPush++};qaClose=function(){__c.qaClose++};" + (modalReal ? "" : "modal=function(h){__c.modals.push(String(h))};") + (real ? "" : "render=function(){__c.renders++};") + "SAVE_MS=60000");
   m.run("window._me='yo@x.com'");
   return m;
 }
@@ -128,6 +128,53 @@ await prueba('render del historial global: el menú queda en Configuración, no 
 await prueba('render del detalle de un préstamo: marca "Préstamos"', async () => {
   const m = nuevo(true), id = S(m, 'S.loans[4].id'); m.run("V='loan:" + id + "'"); m.run('render()');
   assert.ok(/Registrar abono/.test(m.els['#app'].innerHTML)); assert.ok(m.els['#n-loans'].ops.includes('toggle on true')); });
+
+console.log('reestructura (doRe)');
+const rcampos = (m, mo, t, f, n) => campos(m, { '#rm': { value: mo }, '#rt': { value: t }, '#rf': { value: f }, '#rn': { value: n || '' } });
+await prueba('reestructura válida: liquida el anterior, crea el nuevo y deja historial', async () => {
+  const m = nuevo(), a = S(m, 'S.loans[0]'); rcampos(m, '1000', '7', '2026-11-29', 'Prueba'); m.run(`doRe('${a.id}')`);
+  assert.strictEqual(S(m, 'S.loans.length'), 20); const v = S(m, 'S.loans[0]'), n = S(m, 'S.loans[19]');
+  assert.deepStrictEqual([v.pagos.length, v.pagos[0].monto, v.pagos[0].fecha, v.pagos[0].img], [1, 1000, '2026-11-29', null]); assert.strictEqual(v.rs0, n.id);
+  assert.ok(/Liquidado por reestructura: se pagó \$1,000\.00/.test(v.hist[0].txt));
+  assert.deepStrictEqual([n.cid, n.monto, n.tasa, n.fecha, n.prev, n.rs, n.pagos.length], [a.cid, 2000, 7, '2026-11-29', a.id, 1, 0]); assert.deepStrictEqual(n.tr, [{ f: '2026-11-29', m: 2000, t: 7 }]);
+  assert.ok(/Nuevo préstamo de \$2,000\.00 al 7%\. Prueba/.test(n.hist[0].txt));
+  assert.strictEqual(S(m, 'S.log[0].txt'), 'Reestructura a Cliente 1: préstamo anterior liquidado ($1,000.00), nuevo préstamo de $2,000.00 (+$1,000.00 en efectivo) al 7%');
+  assert.deepStrictEqual(m.ctx.toasts, ['Se registró la reestructura']); assert.deepStrictEqual(m.ctx.gos, ['loan:' + n.id]); assert.strictEqual(m.run('window._exl'), null); });
+await prueba('reestructura con interés pendiente: el nuevo préstamo suma lo que debe', async () => {
+  const m = nuevo(), a = S(m, 'S.loans[6]'); rcampos(m, '960', '7', '2026-11-29'); m.run(`doRe('${a.id}')`);
+  const v = S(m, 'S.loans[6]'), n = S(m, 'S.loans[19]'); assert.strictEqual(v.pagos[v.pagos.length - 1].monto, 1040); assert.strictEqual(n.monto, 2000); assert.strictEqual(n.tr[0].m, 2000); });
+await prueba('faltan datos: avisa y no cambia nada', async () => {
+  const m = nuevo(), a = S(m, 'S.loans[0]'); rcampos(m, '', '7', '2026-11-29'); m.run(`doRe('${a.id}')`);
+  assert.deepStrictEqual(m.ctx.alerts, ['Completa monto, interés y fecha']); assert.strictEqual(S(m, 'S.loans.length'), 19); assert.strictEqual(S(m, 'S.log.length'), 0); });
+await prueba('monto que rompe los bloques de $1,000: se rechaza con el motivo', async () => {
+  const m = nuevo(), a = S(m, 'S.loans[0]'); rcampos(m, '1500', '7', '2026-11-29'); m.run(`doRe('${a.id}')`);
+  assert.ok(/No se puede reestructurar/.test(m.ctx.modals[0])); assert.strictEqual(S(m, 'S.loans.length'), 19); assert.strictEqual(S(m, 'S.loans[0].pagos.length'), 0); assert.deepStrictEqual(m.ctx.toasts, []); assert.strictEqual(m.run('window._exl'), null); });
+await prueba('monto que pasa el tope de $5,000: se rechaza', async () => {
+  const m = nuevo(), a = S(m, 'S.loans[0]'); rcampos(m, '5000', '7', '2026-11-29'); m.run(`doRe('${a.id}')`);
+  assert.ok(/No se puede reestructurar/.test(m.ctx.modals[0])); assert.strictEqual(S(m, 'S.loans.length'), 19); });
+
+console.log('ventanas (modal)');
+const nuevoM = () => { const m = nuevo(false, true); m.visibles = m.modales; return m; };
+const ultimo = m => m.modales[m.modales.length - 1];
+await prueba('ventana simple: caja con botón Cerrar y se quita al tocar el fondo', async () => {
+  const m = nuevoM(); m.run("modal('<h3>Hola</h3>')"); const e = ultimo(m);
+  assert.strictEqual(e.className, 'md'); assert.strictEqual(e.innerHTML, '<div><h3>Hola</h3><button class="s" onclick="closeM()">Cerrar</button></div>');
+  assert.strictEqual(m.ctx.qaPush, 0); e.onclick({ target: {} }); assert.strictEqual(e.removed, false); e.onclick({ target: e }); assert.strictEqual(e.removed, true); });
+await prueba('comprobante: acepta PDF y el texto lo dice', async () => {
+  const m = nuevoM(); m.run(`modal('<input accept="image/*">Comprobante de pago (foto o captura)')`);
+  const h = ultimo(m).innerHTML; assert.ok(h.includes('accept="image/*,application/pdf"')); assert.ok(h.includes('Comprobante de pago (foto, captura o PDF)')); });
+await prueba('Cargar abono: buscador, sin botón Cerrar propio y cierra con su propia función', async () => {
+  const m = nuevoM(); m.run(`modal('<h3>Cargar abono</h3><p class="mu">Elige a quién le corresponde el abono.</p><div style="max-height:55vh;overflow:auto">x</div>')`);
+  const e = ultimo(m); assert.ok(e.innerHTML.includes('id="qs"') && e.innerHTML.includes('id="ql"') && e.innerHTML.includes('oninput="qFilter()"'));
+  assert.strictEqual(e.cerrar.removed, true); assert.strictEqual(m.ctx.qaPush, 1); e.onclick({ target: e }); assert.strictEqual(m.ctx.qaClose, 1); assert.strictEqual(e.removed, false); });
+await prueba('Abono de ...: también usa el cierre de abonos', async () => {
+  const m = nuevoM(); m.run(`modal('<h3>Abono de X</h3>y')`); assert.strictEqual(m.ctx.qaPush, 1); assert.strictEqual(ultimo(m).cerrar.removed, true); });
+await prueba('Mensaje de cobro: Copiar y WhatsApp marcan el envío', async () => {
+  const m = nuevoM(); m.run(`modal('<h3>Mensaje para A</h3><a href="https://wa.me/52">w</a><button onclick="cp()">Copiar</button>')`);
+  const h = ultimo(m).innerHTML; assert.ok(h.includes('<a onclick="mkEnv()" href="https://wa.me/')); assert.ok(h.includes('<button onclick="cp();mkEnv()">Copiar</button>')); });
+await prueba('Reestructurar: muestra cuánto debe y cuánto puede agregar', async () => {
+  const m = nuevoM(), id = S(m, 'S.loans[6].id'); m.run(`reL('${id}')`); const h = ultimo(m).innerHTML;
+  assert.ok(h.includes('Debe $1,040.00. El nuevo total debe quedar en bloques de $1,000: puedes agregar')); assert.ok(h.includes('<label>Monto nuevo a agregar</label>')); assert.strictEqual(m.ctx.qaPush, 0); });
 
 console.log(`\n${ok} pasaron, ${fallos} fallaron`); process.exit(fallos ? 1 : 0);
 })();

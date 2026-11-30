@@ -54,7 +54,6 @@ wr('fondoV',[[`<button class="s" style="margin:0" onclick="goBack('cfg')">← Vo
 wr('clis',[[`<button class="s" style="margin:0" onclick="goBack('home')">← Volver</button><h2>Clientes (`,'<h2>Clientes (']]);
 wr('banks',[[`<button class="s" style="margin:0" onclick="goBack('home')">← Volver</button><h2>Datos bancarios para recibir pagos</h2>`,'<h2>Datos bancarios para transferencias</h2>']]);
 wr('nuevo',[['<label>Monto del préstamo</label>','<div id="lg"></div><label>Monto del préstamo</label>']]);
-const _m0=modal;modal=function(h){h=String(h).split('accept="image/*"').join('accept="image/*,application/pdf"').split('Comprobante de pago (foto o captura)').join('Comprobante de pago (foto, captura o PDF)').split('<p class="mu">Elige a quién le corresponde el abono.</p><div style="max-height:55vh;overflow:auto">').join('<input id="qs" type="search" placeholder="Buscar por nombre" oninput="qFilter()" autocomplete="off"><div id="ql" style="max-height:50vh;overflow:auto;margin-top:8px">');return _m0(h)};
 const nrm=s=>String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g,'');
 function qFilter(){const q=nrm($('#qs').value.trim()).split(' ').filter(Boolean);document.querySelectorAll('#ql .row').forEach(r=>{const t=nrm(r.textContent);r.style.display=q.every(w=>t.includes(w))?'':'none'})}
 function delCli(id){const c=S.clientes.find(x=>x.id==id);if(!c)return;const v=S.loans.filter(l=>l.cid==id&&(P(l.fecha)>today()||st(l).debe>0));if(v.length)return modal(`<h3>No se puede quitar</h3><p class="mu">${esc(c.nombre)} tiene un préstamo vigente (debe ${M(v.reduce((a,l)=>a+st(l).debe,0))}). Primero tiene que liquidarse.</p>`);modal(`<h3>¿Quitar a ${esc(c.nombre)}?</h3><p class="mu">Se eliminará de la lista de clientes.</p><button class="r" style="padding:9px 14px" onclick="doDelCli('${id}')">Sí, quitar</button>`)}
@@ -66,7 +65,6 @@ function ver(a,b){const p=S.loans.find(x=>x.id==a).pagos.find(x=>x.id==b),pdf=St
 render();
 window._me='';window.sb.auth.getSession().then(r=>{window._me=(r.data.session&&r.data.session.user&&r.data.session.user.email)||''});
 function lg(txt){(S.log=S.log||[]).push({t:new Date().toISOString(),u:window._me||'',txt});if(S.log.length>1000)S.log=S.log.slice(-1000);save()}
-const _dr0=doRe;doRe=function(id){const l=S.loans.find(x=>x.id==id),t0=l?TR(l).length:0,m=+$('#rm').value,t=+$('#rt').value;_dr0(id);if(l&&TR(l).length>t0)lg('Reestructura a '+cli(l.cid).nombre+': +'+M(m)+' (interés '+t+'%)')};
 function hlogV(){const a=(S.log||[]).slice().reverse();return`<h2>Historial de movimientos</h2><div class="card">${a.map(e=>{const d=new Date(e.t);return`<div class="row" style="align-items:flex-start"><div><div class="mu">${D(d)} ${d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}</div><div>${esc(e.txt)}</div></div><div class="mu" style="text-align:right;word-break:break-all">${esc(e.u||'')}</div></div>`}).join('')||'<div class="mu">Aún no hay movimientos registrados.</div>'}</div>`}
 function logReset(){modal('<h3>¿Reiniciar el historial?</h3><p class="mu">Se borrarán todos los movimientos registrados. Los préstamos, abonos y clientes no se tocan. No se puede deshacer.</p><button class="r" style="padding:9px 14px" onclick="doLogReset()">Sí, reiniciar</button>')}
 function doLogReset(){S.log=[];save();closeM();render();toast('Historial reiniciado')}
@@ -76,11 +74,9 @@ function loans(){const act=S.loans.filter(l=>!liq(l)),nl=S.loans.length-act.leng
 function liqV(){const a=S.loans.filter(liq).sort((x,y)=>x.fecha<y.fecha?1:-1);return`<h2>Préstamos liquidados</h2><div class="card">${a.map(rowL).join('')||'<div class="mu">Aún no hay préstamos liquidados.</div>'}</div>`}
 render();
 const TOPE=5000;
-const _dr1=doRe;doRe=function(id){const l=S.loans.find(x=>x.id==id),m=+$('#rm').value;if(l&&m>0){const e=chk(l.cid,m);if(e)return modal('<h3>No se puede reestructurar</h3><p class="mu">'+e+'</p>')}return _dr1(id)};
 function ordL(){S.loans.sort((a,b)=>a.fecha<b.fecha?1:a.fecha>b.fecha?-1:0)}
 function cobRows(X){return S.loans.map(l=>({l,row:due(l,X),s:st(l,P(X))})).filter(x=>x.row&&x.s.intP>0.5)}
 function mkEnv(){const k=window._mk;if(!k)return;(S.env=S.env||{})[k[0]+'|'+k[1]]={t:new Date().toISOString(),u:window._me||''};save();render()}
-const _m1=modal;modal=function(h){h=String(h);if(h.includes('<h3>Mensaje para')){h=h.replace('<a href="https://wa.me/','<a onclick="mkEnv()" href="https://wa.me/').replace('<button onclick="cp()">Copiar</button>','<button onclick="cp();mkEnv()">Copiar</button>')}return _m1(h)};
 wr('cobCard',[['+ Cargar abono</button></div>',`+ Cargar abono</button></div><button style="display:block;width:100%;margin:8px 0 0" onclick="go('new')">+ Crear préstamo</button>`]]);
 function invRows(){const rows=S.loans.slice().sort((a,b)=>cli(a.cid).nombre.localeCompare(cli(b.cid).nombre,'es',{sensitivity:'base'})||(a.fecha<b.fecha?1:-1)).map(l=>{const s=st(l);return{n:cli(l.cid).nombre,p:l.monto,i:s.acc,d:s.debe}});return{rows,tp:rows.reduce((a,r)=>a+r.p,0),ti:rows.reduce((a,r)=>a+r.i,0),td:rows.reduce((a,r)=>a+r.d,0),disp:tot().disp}}
 function mkInv(){const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'}),W=210,L=14,B=283,R=invRows();let y=16;
@@ -97,8 +93,6 @@ const nm=v=>({t:'n',v:Math.round((+v||0)*100)/100,z:'"$"#,##0.00'});
 function shName(n,used){const b=[...String(n)].filter(ch=>!":*?/[]'".includes(ch)&&ch!==String.fromCharCode(92)).join('').trim().slice(0,28)||'Cliente';let s=b,i=2;while(used.has(s.toLowerCase()))s=b+' '+i++;used.add(s.toLowerCase());return s}
 function estL(l){const a=atr(l);return liq(l)?'Liquidado':a>=2?a+' pagos vencidos':a==1?'Atraso de 1 pago':'Al corriente'}
 render();
-const _m3=modal;modal=function(h){h=String(h);if(h.includes('<h3>Reestructurar préstamo</h3>')){const k=h.indexOf("doRe('");if(k>0){const id=h.slice(k+6,h.indexOf("'",k+6)),l=S.loans.find(x=>x.id==id);if(l)h=h.replace('<label>Monto nuevo a agregar</label>',`<div class="mu" style="margin:8px 0">Debe ${M(st(l).debe)}. El nuevo total debe quedar en bloques de $1,000: puedes agregar ${sug(l)}.</div><label>Monto nuevo a agregar</label>`)}}return _m3(h)};
-const _dr3=doRe;doRe=function(id){window._exl=S.loans.find(x=>x.id==id)||null;try{return _dr3(id)}finally{window._exl=null}};
 render();
 function c10(x){return Math.ceil(x/10-1e-9)*10}
 function rw(d,tr,cp){let r=cp,x=0;const act=tr.map(t=>{const take=Math.min(r,t.m);r-=take;return{t,b:t.m-take}}).filter(o=>P(o.t.f)<d);let ex=Math.ceil(act.reduce((a,o)=>a+o.b,0)/500)*500-act.reduce((a,o)=>a+o.b,0);act.forEach(o=>{if(o.b>0&&ex){o.b+=ex;ex=0}const f=P(o.t.f),s=fst(f),c=s.skip?cats(f,2)[1]:s.a;if(d<c)return;x+=o.b*(o.t.t||TASA)/200*(iso(d)==iso(c)?s.mf:1)});return x}
@@ -129,7 +123,7 @@ S.loans.push(n);lg('Reestructura a '+cli(ex.cid).nombre+': préstamo anterior li
 crear=function(){const v=vals();if(!S.clientes.length||!v.monto||!v.tasa)return alert('Completa cliente, monto e interés');const cid=$('#lc').value,ex=vig(cid),e=chk(cid,v.monto);if(e)return modal('<h3>No se puede registrar el préstamo</h3><p class="mu">'+e+'</p>');
 if(ex){const n=reest(ex,v.monto,v.tasa,v.fecha,'');toast('Se registró como reestructura');go('loan:'+n.id);return}
 S.loans.push({id:uid(),cid,monto:v.monto,tasa:v.tasa,fecha:v.fecha,modo:v.modo,ab:v.ab,n:v.n,pagos:[]});lg('Préstamo nuevo de '+M(v.monto)+' a '+cli(cid).nombre+' (interés '+v.tasa+'%)');go('loans')};
-doRe=function(id){const l=S.loans.find(x=>x.id==id),m=+$('#rm').value,t=+$('#rt').value,f=$('#rf').value,nota=$('#rn').value.trim();if(!l||!m||!t||!f)return alert('Completa monto, interés y fecha');window._exl=l;let e;try{e=chk(l.cid,m)}finally{window._exl=null}if(e)return modal('<h3>No se puede reestructurar</h3><p class="mu">'+e+'</p>');const n=reest(l,m,t,f,nota);closeM();toast('Se registró la reestructura');go('loan:'+n.id)};
+function doRe(id){const l=S.loans.find(x=>x.id==id),m=+$('#rm').value,t=+$('#rt').value,f=$('#rf').value,nota=$('#rn').value.trim();if(!l||!m||!t||!f)return alert('Completa monto, interés y fecha');window._exl=l;let e;try{e=chk(l.cid,m)}finally{window._exl=null}if(e)return modal('<h3>No se puede reestructurar</h3><p class="mu">'+e+'</p>');const n=reest(l,m,t,f,nota);closeM();toast('Se registró la reestructura');go('loan:'+n.id)}
 function rowL(l){const s=st(l),a=atr(l),cl=a>=2?'#ef4444':a==1?'#f97316':'',re=l.rs||(l.tr&&l.tr.length>1),ok=liq(l);
 return`<div class="row" onclick="go('loan:${l.id}')" style="cursor:pointer;${cl?'border-left:4px solid '+cl+';padding-left:8px;':''}"><div><b>${esc(cli(l.cid).nombre)}</b>${re?` <span style="font-size:12px;background:#facc15;color:#422006;border-radius:10px;padding:1px 7px;font-weight:600">Reestructurado${l.tr.length>2?' x'+(l.tr.length-1):''}</span>`:''}${ok?' <span style="font-size:12px;background:#16a34a;color:#fff;border-radius:10px;padding:1px 7px;font-weight:600">Liquidado'+(l.rs0?' por reestructura':'')+'</span>':''}${a&&!ok?` <span style="font-size:12px;color:${cl};font-weight:600">${a>=2?a+' pagos vencidos':'Atraso de 1 pago'}</span>`:''}<div class="mu">${M(l.monto)} · ${l.tasa}% c/2 catorcenas · ${D(P(l.fecha))}</div></div><div style="text-align:right"><div class="k">Debe</div><b${cl?` style="color:${cl}"`:''}>${M(s.debe)}</b></div></div>`}
 async function repXls(){try{toast('Generando Excel...');await loadX();const X=window.XLSX,wb=X.utils.book_new(),t=tot(),used=new Set(['resumen']),by={};S.loans.forEach(l=>{(by[l.cid]=by[l.cid]||[]).push(l)});
@@ -150,6 +144,5 @@ const w=X.utils.aoa_to_sheet(A),b=w['A1'];if(b)b.l={Target:"#'Resumen'!A1",Toolt
 const out=X.write(wb,{bookType:'xlsx',type:'array'});save2('reporte-general-prestamos.xlsx',out,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}catch(e){modal('<h3>No se pudo crear el Excel</h3><p class="mu">'+esc((e&&e.message)||e)+'</p>')}}
 function qaPush(){if(!window._qaP){try{history.pushState({v:V,qa:1},'');H++;window._qaP=true}catch(e){}}}
 function qaClose(){if(window._qaP)history.back();else closeM()}
-const _m4=modal;modal=function(h){h=String(h);const qa=h.includes('<h3>Cargar abono</h3>')||h.includes('<h3>Abono de ');const r=_m4(h);if(qa){const ms=document.querySelectorAll('.md'),m=ms[ms.length-1];if(m){const bs=m.querySelectorAll('button'),b=bs[bs.length-1];if(b&&b.textContent==='Cerrar')b.remove();m.onclick=e=>{if(e.target==m)qaClose()}}qaPush()}return r};
 addEventListener('popstate',()=>{if(window._qaP){window._qaP=false;closeM()}});
 render();
