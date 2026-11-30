@@ -9,7 +9,7 @@ const cids = [...new Set(prest.map(l => l.cid))];
 let ok = 0, fallos = 0;
 async function prueba(nombre, fn) { try { await fn(); ok++; console.log('  ok   ' + nombre); } catch (e) { fallos++; console.log('  FALLA ' + nombre + '\n         ' + String(e.message).split('\n')[0]); } }
 
-function nuevo(extra) {
+function nuevo(real) {
   const est = { fondo: 100000, banks: [{ id: 'b1', banco: 'B', titular: 'T', cuenta: '1' }],
     clientes: cids.map((c, i) => ({ id: c, nombre: 'Cliente ' + (i + 1), tel: '5512345678' })),
     loans: prest.map(l => Object.assign({ hist: [] }, l, { pagos: l.pagos.map(p => Object.assign({ img: null }, p)) })),
@@ -19,11 +19,12 @@ function nuevo(extra) {
   m.dom = {}; m.back = 0; m.visibles = [];
   m.ctx = { alerts: [], toasts: [], modals: [], renders: 0, saves: 0, cierres: 0 };
   const c = m.ctx;
-  m.document = { querySelector: s => m.dom[s] || { value: '', files: [], classList: { toggle() {}, add() {}, remove() {} }, style: {} },
+  m.els = {}; const el = s => m.els[s] || (m.els[s] = { value: '', files: [], innerHTML: '', ops: [], style: {}, classList: { toggle(c, on) { m.els[s].ops.push('toggle ' + c + ' ' + on); }, add(c) { m.els[s].ops.push('add ' + c); }, remove(c) { m.els[s].ops.push('remove ' + c); } } });
+  m.document = { querySelector: s => m.dom[s] || el(s),
     querySelectorAll: () => m.visibles, createElement: () => ({ style: {}, classList: {} }), body: { append() {} }, getElementById: () => null };
   m.history = { pushState() {}, replaceState() {}, back() { m.back++; } };
   m.window.__c = c;
-  m.run("alert=function(t){__c.alerts.push(t)};toast=function(t){__c.toasts.push(t)};modal=function(h){__c.modals.push(String(h))};render=function(){__c.renders++};SAVE_MS=60000");
+  m.run("alert=function(t){__c.alerts.push(t)};toast=function(t){__c.toasts.push(t)};modal=function(h){__c.modals.push(String(h))};" + (real ? "" : "render=function(){__c.renders++};") + "SAVE_MS=60000");
   m.run("window._me='yo@x.com'");
   return m;
 }
@@ -109,6 +110,24 @@ await prueba('cpMsg: marca el mensaje como enviado con usuario y se refleja en C
   assert.strictEqual((h.match(/Copiar de nuevo/g) || []).length, 1); });
 await prueba('cobros: los clientes sin mensaje enviado siguen con "Copiar mensaje"', async () => {
   const m = nuevo(); const h = m.run('cobros()'); assert.ok(/Copiar mensaje/.test(h)); assert.ok(/<h2>Mensajes de cobro<\/h2>/.test(h)); });
+
+
+console.log('dibujar la pantalla (render)');
+await prueba('render ordena préstamos y cobros antes de dibujar, en ese orden', async () => {
+  const m = nuevo(true); m.window.__o = []; m.run("ordL=function(){__o.push('ordL')};ordC=function(){__o.push('ordC')}"); m.run("V='home'"); m.run('render()');
+  assert.deepStrictEqual(m.window.__o, ['ordL', 'ordC']); });
+await prueba('render de Inicio: pinta la barra y la pantalla de inicio y marca "home"', async () => {
+  const m = nuevo(true); m.run("V='home'"); m.run('render()'); const esperado = m.run('simbar()+home()');
+  assert.strictEqual(m.els['#app'].innerHTML, esperado); assert.ok(m.els['#n-home'].ops.includes('toggle on true')); assert.ok(m.els['#n-cfg'].ops.includes('toggle on false')); });
+await prueba('render de Configuración: pinta cfg() y marca "cfg"', async () => {
+  const m = nuevo(true); m.run("V='cfg'"); m.run('render()');
+  assert.strictEqual(m.els['#app'].innerHTML, m.run('simbar()+cfg()')); assert.ok(m.els['#n-cfg'].ops.includes('toggle on true')); });
+await prueba('render del historial global: el menú queda en Configuración, no en Préstamos', async () => {
+  const m = nuevo(true); m.run("V='loan:hlog'"); m.run('render()');
+  assert.strictEqual(m.els['#app'].innerHTML, m.run('simbar()+hlogV()')); assert.strictEqual(m.els['#n-loans'].ops.pop(), 'remove on'); assert.strictEqual(m.els['#n-cfg'].ops.pop(), 'add on'); });
+await prueba('render del detalle de un préstamo: marca "Préstamos"', async () => {
+  const m = nuevo(true), id = S(m, 'S.loans[4].id'); m.run("V='loan:" + id + "'"); m.run('render()');
+  assert.ok(/Registrar abono/.test(m.els['#app'].innerHTML)); assert.ok(m.els['#n-loans'].ops.includes('toggle on true')); });
 
 console.log(`\n${ok} pasaron, ${fallos} fallaron`); process.exit(fallos ? 1 : 0);
 })();
