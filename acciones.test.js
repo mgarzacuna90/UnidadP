@@ -200,5 +200,41 @@ await prueba('respaldo: descarga un JSON completo con la fecha de hoy, sin la fe
   const j = JSON.parse(d); assert.strictEqual(j.loans.length, 19); assert.strictEqual(j.clientes.length, S(m, 'S.clientes.length')); assert.strictEqual(j.fondo, 100000); assert.strictEqual(j.sim, undefined);
   assert.deepStrictEqual(j.loans[4].pagos.length, S(m, 'S.loans[4].pagos.length')); });
 
+console.log('restaurar respaldo (JSON)');
+const archivo = txt => ({ files: [{ text: async () => txt }], value: 'x' });
+const exportado = m => { m.run('respaldoJson()'); const d = m.ctx.saves2.pop()[1]; return JSON.parse(d); };
+await prueba('respaldo válido: pide confirmar, descarga copia de lo actual y reemplaza todo', async () => {
+  const m = nuevo(), b = exportado(m), antes = S(m, 'S.loans.length'); b.loans = b.loans.slice(0, 3); b.fondo = 5000; m.run("S.sim='2027-01-01'");
+  const inp = archivo(JSON.stringify(b)); await m.window.restaurarJson(inp);
+  assert.strictEqual(inp.value, ''); assert.ok(/¿Restaurar este respaldo\?/.test(m.ctx.modals[0]) && m.ctx.modals[0].includes('3 préstamos')); assert.strictEqual(S(m, 'S.loans.length'), antes);
+  m.run('doRestaurar()');
+  assert.strictEqual(m.ctx.saves2.length, 1); assert.strictEqual(JSON.parse(m.ctx.saves2[0][1]).loans.length, antes);
+  assert.strictEqual(S(m, 'S.loans.length'), 3); assert.strictEqual(S(m, 'S.fondo'), 5000); assert.strictEqual(S(m, 'S.sim'), '2027-01-01'); assert.strictEqual(S(m, 'S.ancla'), '2026-11-04');
+  assert.ok(/^Se restauró un respaldo \(\d+ clientes, 3 préstamos\)$/.test(S(m, 'S.log[0].txt'))); assert.deepStrictEqual(m.ctx.toasts, ['Respaldo restaurado']); assert.ok(m.ctx.renders >= 1); });
+await prueba('si no se confirma, no cambia nada ni se descarga nada', async () => {
+  const m = nuevo(), b = exportado(m); b.loans = []; await m.window.restaurarJson(archivo(JSON.stringify(b)));
+  assert.strictEqual(S(m, 'S.loans.length'), 19); assert.strictEqual(m.ctx.saves2.length, 0); assert.strictEqual(S(m, 'S.log.length'), 0); });
+await prueba('doRestaurar sin un archivo cargado no hace nada', async () => {
+  const m = nuevo(); m.run('doRestaurar()'); assert.strictEqual(S(m, 'S.loans.length'), 19); assert.strictEqual(m.ctx.saves2.length, 0); });
+await prueba('ida y vuelta: exportar y restaurar deja los mismos datos', async () => {
+  const m = nuevo(), b = exportado(m); const antes = S(m, 'S'); await m.window.restaurarJson(archivo(JSON.stringify(b))); m.run('doRestaurar()');
+  const d = S(m, 'S'); delete antes.log; delete d.log; delete antes.sim; delete d.sim; assert.deepStrictEqual(d, antes); });
+const invalidos = [
+  ['no es JSON', 'esto no es json', /no se pudo leer/],
+  ['no es un objeto', '[1,2]', /formato de un respaldo/],
+  ['faltan préstamos', b => { delete b.loans; }, /faltan las listas/],
+  ['sin capital inicial', b => { delete b.fondo; }, /capital inicial/],
+  ['préstamo de un cliente inexistente', b => { b.loans[0].cid = 'nadie'; }, /no está en el archivo/],
+  ['fecha de préstamo inválida', b => { b.loans[0].fecha = '29/11/2026'; }, /monto o fecha inválidos/],
+  ['préstamos repetidos', b => { b.loans[1].id = b.loans[0].id; }, /préstamos repetidos/],
+  ['clientes repetidos', b => { b.clientes[1].id = b.clientes[0].id; }, /clientes repetidos/],
+  ['abono sin monto', b => { b.loans[4].pagos = [{ fecha: '2026-11-10' }]; }, /abono con monto o fecha/],
+];
+for (const [nombre, cambio, re] of invalidos) await prueba('se rechaza: ' + nombre, async () => {
+  const m = nuevo(), b = exportado(m); const txt = typeof cambio === 'string' ? cambio : (cambio(b), JSON.stringify(b));
+  await m.window.restaurarJson(archivo(txt)); assert.ok(re.test(m.ctx.alerts[0]), 'alerta: ' + m.ctx.alerts[0]); assert.strictEqual(m.ctx.modals.length, 0); assert.strictEqual(S(m, 'S.loans.length'), 19); });
+await prueba('Configuración muestra el botón de restaurar y el selector de archivo', async () => {
+  const m = nuevo(true), h = m.run('cfg()'); assert.ok(h.includes('Restaurar respaldo (JSON)') && h.includes('id="rj"') && h.includes('onchange="restaurarJson(this)"')); });
+
 console.log(`\n${ok} pasaron, ${fallos} fallaron`); process.exit(fallos ? 1 : 0);
 })();
