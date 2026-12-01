@@ -17,14 +17,14 @@ function nuevo(real, modalReal) {
   const m = crearMotor(est);
   m.run("S.sim='2026-11-29'");
   m.dom = {}; m.back = 0; m.visibles = []; m.modales = [];
-  m.ctx = { alerts: [], toasts: [], modals: [], gos: [], qaPush: 0, qaClose: 0, renders: 0, saves: 0, cierres: 0 };
+  m.ctx = { saves2: [], alerts: [], toasts: [], modals: [], gos: [], qaPush: 0, qaClose: 0, renders: 0, saves: 0, cierres: 0 };
   const c = m.ctx;
   m.els = {}; const el = s => m.els[s] || (m.els[s] = { value: '', files: [], innerHTML: '', ops: [], style: {}, classList: { toggle(c, on) { m.els[s].ops.push('toggle ' + c + ' ' + on); }, add(c) { m.els[s].ops.push('add ' + c); }, remove(c) { m.els[s].ops.push('remove ' + c); } } });
   m.document = { querySelector: s => m.dom[s] || el(s),
     querySelectorAll: () => m.visibles, createElement: () => { const e = { style: {}, classList: {}, className: '', innerHTML: '', onclick: null, removed: false, remove() { e.removed = true; }, cerrar: { textContent: 'Cerrar', removed: false, remove() { this.removed = true; } }, querySelectorAll: s => s === 'button' ? [e.cerrar] : [] }; return e; }, body: { append(x) { m.modales.push(x); } }, getElementById: () => null };
   m.history = { pushState() {}, replaceState() {}, back() { m.back++; } };
   m.window.__c = c;
-  m.run("alert=function(t){__c.alerts.push(t)};toast=function(t){__c.toasts.push(t)};go=function(v){__c.gos.push(v)};qaPush=function(){__c.qaPush++};qaClose=function(){__c.qaClose++};" + (modalReal ? "" : "modal=function(h){__c.modals.push(String(h))};") + (real ? "" : "render=function(){__c.renders++};") + "SAVE_MS=60000");
+  m.run("alert=function(t){__c.alerts.push(t)};toast=function(t){__c.toasts.push(t)};go=function(v){__c.gos.push(v)};save2=function(n,d,t){__c.saves2.push([n,d,t])};qaPush=function(){__c.qaPush++};qaClose=function(){__c.qaClose++};" + (modalReal ? "" : "modal=function(h){__c.modals.push(String(h))};") + (real ? "" : "render=function(){__c.renders++};") + "SAVE_MS=60000");
   m.run("window._me='yo@x.com'");
   return m;
 }
@@ -175,6 +175,30 @@ await prueba('Mensaje de cobro: Copiar y WhatsApp marcan el envío', async () =>
 await prueba('Reestructurar: muestra cuánto debe y cuánto puede agregar', async () => {
   const m = nuevoM(), id = S(m, 'S.loans[6].id'); m.run(`reL('${id}')`); const h = ultimo(m).innerHTML;
   assert.ok(h.includes('Debe $1,040.00. El nuevo total debe quedar en bloques de $1,000: puedes agregar')); assert.ok(h.includes('<label>Monto nuevo a agregar</label>')); assert.strictEqual(m.ctx.qaPush, 0); });
+
+console.log('textos que explican las reglas');
+await prueba('proyección: explica el primer cargo como 7 o menos / 8 a 13 (regla decidida)', async () => {
+  const m = nuevo(true); const h = m.run('projCard(proy())');
+  assert.ok(h.includes('faltando 1 a 7 días inicia en la 2ª catorcena')); assert.ok(h.includes('faltando 8 a 13 días la 1ª es proporcional')); assert.ok(!h.includes('1 a 6 días')); });
+await prueba('Reestructurar: explica que se liquida el anterior y se crea uno nuevo', async () => {
+  const m = nuevo(false, true); m.visibles = m.modales; m.run(`reL('${S(m, 'S.loans[6].id')}')`); const h = m.modales[m.modales.length - 1].innerHTML;
+  assert.ok(h.includes('Este préstamo se liquida con lo que debe a la fecha indicada y se crea uno nuevo')); assert.ok(!h.includes('se suma al capital')); });
+
+console.log('reportes y respaldo (Configuración)');
+await prueba('Configuración ofrece reporte total, CSV y exportar respaldo, además de los otros reportes', async () => {
+  const m = nuevo(true), h = m.run('cfg()');
+  for (const f of ['repInv()', 'repTotal()', 'repXls()', 'csvTotal()', 'respaldoJson()']) assert.ok(h.includes('onclick="' + f + '"'), 'falta el botón de ' + f);
+  assert.ok(/<h2>Reportes<\/h2>/.test(h) && /<h2>Respaldo<\/h2>/.test(h)); });
+await prueba('CSV: una fila por préstamo con capital, interés y adeudo', async () => {
+  const m = nuevo(); m.run('csvTotal()'); const [n, d, t] = m.ctx.saves2[0];
+  assert.strictEqual(n, 'prestamos.csv'); assert.strictEqual(t, 'text/csv'); const filas = d.split('\n');
+  assert.strictEqual(filas[0], 'Cliente,Monto,Tasa,Inicio,Capital pendiente,Interes pendiente,Debe'); assert.strictEqual(filas.length, 20);
+  assert.strictEqual(filas[1], '"Cliente 1","1000","7","2026-11-26","1000","0","1000"'); });
+await prueba('respaldo: descarga un JSON completo con la fecha de hoy, sin la fecha simulada', async () => {
+  const m = nuevo(); m.run("S.sim='2027-01-01'"); m.run('respaldoJson()'); const [n, d, t] = m.ctx.saves2[0];
+  assert.ok(/^respaldo-prestamos-\d{4}-\d{2}-\d{2}\.json$/.test(n)); assert.strictEqual(t, 'application/json');
+  const j = JSON.parse(d); assert.strictEqual(j.loans.length, 19); assert.strictEqual(j.clientes.length, S(m, 'S.clientes.length')); assert.strictEqual(j.fondo, 100000); assert.strictEqual(j.sim, undefined);
+  assert.deepStrictEqual(j.loans[4].pagos.length, S(m, 'S.loans[4].pagos.length')); });
 
 console.log(`\n${ok} pasaron, ${fallos} fallaron`); process.exit(fallos ? 1 : 0);
 })();
