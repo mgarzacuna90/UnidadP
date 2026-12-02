@@ -2,7 +2,7 @@
 process.env.TZ = 'America/Mexico_City';
 const assert = require('assert'), fs = require('fs');
 const a1 = fs.readFileSync('app1.js', 'utf8').split('\n'), a4 = fs.readFileSync('app4.js', 'utf8');
-const lineas = a1.filter(l => /^(const iso=|const P=|function cats\(|function fst\(|const TASA=|const TR=)/.test(l)).join('\n');
+const lineas = a1.filter(l => /^(const iso=|const P=|function cats\(|function fst\(|const TASA=|const MULTA=|const CAT_EXC=|const TR=)/.test(l)).join('\n');
 const motor = a4.slice(a4.indexOf('function c10('), a4.indexOf('function futD('));
 const S = { ancla: '2026-11-04', loans: [], sim: null };
 const M = new Function('S', lineas + '\n' + motor + '\nreturn{st,atr,P}')(S);
@@ -27,4 +27,16 @@ t('quitada hasta el jueves: si sigue sin pagar, vuelve a generarse (sábado 21 =
 t('abono de 105 el jueves con multa quitada: todo va al interés', () => { const s = st(Lw('2026-11-19', [{ id: 'p', fecha: '2026-11-19', monto: 105 }]), h('2026-11-19')); assert.equal(s.mp, 0); assert.equal(s.intP, 0); assert.deepEqual(s.al.p, { i: 105, c: 0, m: 0 }) });
 t('quitar multa es retroactivo sobre abonos ya registrados (la multa pagada ya no cuenta)', () => { const s = st(Lw('2026-11-19', [{ id: 'p', fecha: '2026-11-19', monto: 125 }]), h('2026-11-19')); assert.equal(s.mc, 0); assert.equal(s.intP, 0); assert.equal(s.capP, 2980) });
 t('sin atraso no se cuenta multa quitada', () => assert.equal(st(Lw('2026-11-30', [{ id: 'p', fecha: '2026-11-18', monto: 105 }, { id: 'q', fecha: '2026-12-02', monto: 105 }]), h('2026-12-02')).mq, 0));
+// ---- Cobros: lista todos los que deben interés o multa ----
+const a4t = fs.readFileSync('app4.js', 'utf8'), ini = a4t.indexOf('function cobE('), fin = a4t.indexOf('\n', a4t.indexOf('function cobRows('));
+const lin1 = a1.filter(l => /^(const iso=|const P=|function cats\(|function fst\(|const TASA=|const MULTA=|const CAT_EXC=|const TR=)/.test(l)).join('\n');
+const C = new Function('S', lin1 + '\n' + motor + '\n' + a4t.slice(ini, fin) + '\nreturn{cobRows,cobE}')(S);
+const cobra = (sim, X, loans) => { S.sim = sim; S.loans = loans; const r = C.cobRows(X); S.sim = null; return r };
+t('cobros: tras la catorcena, el moroso sigue en la lista de la siguiente con su multa', () => { const r = cobra('2026-11-19', '2026-12-02', [L()]); assert.equal(r.length, 1); assert.equal(r[0].row.mp, 20); assert.equal(r[0].row.tot, 125) });
+t('cobros: la multa crece cada día en la lista', () => { const r = cobra('2026-11-23', '2026-12-02', [L()]); assert.equal(r[0].row.mp, 100); assert.equal(r[0].row.tot, 205) });
+t('cobros: sale de la lista al pagar todo el interés y la multa', () => { const l = L([{ id: 'p', fecha: '2026-11-19', monto: 125 }, { id: 'q', fecha: '2026-12-02', monto: 105 }]); assert.equal(cobra('2026-12-02', '2026-12-02', [l]).length, 0) });
+t('cobros: abono parcial no lo saca', () => { const l = L([{ id: 'p', fecha: '2026-11-19', monto: 50 }]); const r = cobra('2026-11-19', '2026-12-02', [l]); assert.equal(r.length, 1); assert.equal(r[0].row.tot, 105 + 20 - 50) });
+t('cobros: sin atraso, un préstamo al corriente no aparece antes de su catorcena', () => assert.equal(cobra('2026-11-10', '2026-11-04', [L([], '2026-11-04')]).length, 0));
+t('cobros: el día de catorcena aparece con su interés (como antes)', () => { const r = cobra('2026-11-18', '2026-11-18', [L()]); assert.equal(r[0].row.tot, 105); assert.equal(r[0].row.mp, 0) });
+t('cobros: un préstamo liquidado (capital, interés y multa) no aparece', () => assert.equal(cobra('2026-11-19', '2026-12-02', [L([{ id: 'p', fecha: '2026-11-19', monto: 3125 }])]).length, 0));
 console.log(ok + ' ok, ' + mal + ' fallas'); process.exit(mal ? 1 : 0);
