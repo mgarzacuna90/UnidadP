@@ -75,14 +75,14 @@ const cli=id=>S.clientes.find(c=>c.id==id)||{nombre:'(eliminado)'};
 function cats(from,n){const d=P(S.ancla||iso(today()));const k=Math.floor((from-d)/864e5/14);d.setDate(d.getDate()+k*14);while(d<=from)d.setDate(d.getDate()+14);const o=[];for(let i=0;i<n;i++){o.push(new Date(d));d.setDate(d.getDate()+14)}return o}
 // Interés: se genera cada 2 catorcenas (saldo x tasa%); se cobra mitad en cada catorcena.
 // Regla: faltan 1-5 dias -> la 1a catorcena no cobra y esos dias se pierden (la 2a cobra completa); 6-13 dias -> 1a catorcena proporcional (d/14); 14 -> completa. Interes acumulado redondeado hacia abajo al peso
-const TASA=7;
+const TASA=7;const MULTA=20; // multa por día de atraso, por préstamo (desde el día siguiente a la catorcena con interés sin pagar)
 const TR=l=>l.tr||[{f:l.fecha,m:l.monto,t:l.tasa||TASA}];
 function fst(f){const a=cats(f,1)[0],d=Math.round((a-f)/864e5);return{a,d,skip:d<=5,mf:d<=5?1:d<=13?d/14:1}}
 function cs(from,n){const a=cats(from,n+1);return fst(from).skip?a.slice(1):a.slice(0,n)}
 // Interés de la catorcena d (mitad de la tasa por tramo); cp = capital pagado antes de d (se aplica al tramo más antiguo primero)
 const futN=(l,n)=>futD(l,cats(today(),n));
-const alt=(s,p)=>{const a=s.al[p.id];return a?'Interés '+M(a.i)+' · Capital '+M(a.c):''};
-function tot(){let pr=0,ac=0,ip=0,pag=0,mo=0;S.loans.filter(l=>P(l.fecha)<=today()).forEach(l=>{const s=st(l);pr+=s.capP;ac+=s.acc;ip+=s.ip;mo+=TR(l).filter(t=>P(t.f)<=today()).reduce((a,t)=>a+t.m,0);pag+=s.cp+s.ip});return{pr,ac,ip,disp:(+S.fondo||0)-mo+pag}}
+const alt=(s,p)=>{const a=s.al[p.id];return a?(a.m>0?'Multa '+M(a.m)+' · ':'')+'Interés '+M(a.i)+' · Capital '+M(a.c):''};
+function tot(){let pr=0,ac=0,ip=0,pag=0,mo=0;S.loans.filter(l=>P(l.fecha)<=today()).forEach(l=>{const s=st(l);pr+=s.capP;ac+=s.acc;ip+=s.ip;mo+=TR(l).filter(t=>P(t.f)<=today()).reduce((a,t)=>a+t.m,0);pag+=s.cp+s.ip+s.mc});return{pr,ac,ip,disp:(+S.fondo||0)-mo+pag}}
 let H=0;
 function go(v,np){V=v;if(!np){try{history.pushState({v},'');H++}catch(e){}}render();window.scrollTo(0,0)}
 function goBack(f='loans'){if(H>0)history.back();else go(f)}
