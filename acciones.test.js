@@ -177,9 +177,9 @@ await prueba('Reestructurar: muestra cuánto debe y cuánto puede agregar', asyn
   assert.ok(h.includes('Debe $1,040.00. El nuevo total debe quedar en bloques de $1,000: puedes agregar')); assert.ok(h.includes('<label>Monto nuevo a agregar</label>')); assert.strictEqual(m.ctx.qaPush, 0); });
 
 console.log('textos que explican las reglas');
-await prueba('proyección: explica el primer cargo como 7 o menos / 8 a 13 (regla decidida)', async () => {
+await prueba('proyección: explica el primer cargo como 5 o menos / 6 a 13 (regla decidida)', async () => {
   const m = nuevo(true); const h = m.run('projCard(proy())');
-  assert.ok(h.includes('faltando 1 a 7 días inicia en la 2ª catorcena')); assert.ok(h.includes('faltando 8 a 13 días la 1ª es proporcional')); assert.ok(!h.includes('1 a 6 días')); });
+  assert.ok(h.includes('faltando 1 a 5 días no se cobra la 1ª catorcena')); assert.ok(h.includes('faltando 6 a 13 días la 1ª es proporcional')); assert.ok(!h.includes('1 a 6 días')); });
 await prueba('Reestructurar: explica que se liquida el anterior y se crea uno nuevo', async () => {
   const m = nuevo(false, true); m.visibles = m.modales; m.run(`reL('${S(m, 'S.loans[6].id')}')`); const h = m.modales[m.modales.length - 1].innerHTML;
   assert.ok(h.includes('Este préstamo se liquida con lo que debe a la fecha indicada y se crea uno nuevo')); assert.ok(!h.includes('se suma al capital')); });

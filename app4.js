@@ -102,7 +102,7 @@ function shName(n,used){const b=[...String(n)].filter(ch=>!":*?/[]'".includes(ch
 function estL(l){const a=atr(l);return liq(l)?'Liquidado':a>=2?a+' pagos vencidos':a==1?'Atraso de 1 pago':'Al corriente'}
 render();
 render();
-function c10(x){return Math.ceil(x/10-1e-9)*10}
+function c10(x){return Math.floor(x+1e-9)} // nombre heredado: ahora redondea hacia abajo al peso
 function rw(d,tr,cp){let r=cp,x=0;const act=tr.map(t=>{const take=Math.min(r,t.m);r-=take;return{t,b:t.m-take}}).filter(o=>P(o.t.f)<d);let ex=Math.ceil(act.reduce((a,o)=>a+o.b,0)/500)*500-act.reduce((a,o)=>a+o.b,0);act.forEach(o=>{if(o.b>0&&ex){o.b+=ex;ex=0}const f=P(o.t.f),s=fst(f),c=s.skip?cats(f,2)[1]:s.a;if(d<c)return;x+=o.b*(o.t.t||TASA)/200*(iso(d)==iso(c)?s.mf:1)});return x}
 function ia(d,tr,cp){return c10(rw(d,tr,cp))}
 function proj(monto,tasa,modo,ab,n,fecha,tr){tr=tr||[{f:fecha,m:monto,t:tasa}];const ds=cs(P(fecha),n);let cp=0,cr=0,rr=0;const r=[];ds.forEach(d=>{const bal=tr.filter(t=>P(t.f)<d).reduce((a,t)=>a+t.m,0)-cp;cr+=rw(d,tr,cp);const tt=c10(cr),int=tt-rr;rr=tt;const cap=modo=='capital'?Math.min(ab,Math.max(0,bal)):0;r.push({d,bal,int,cap,tot:int+cap});cp+=cap});return{r,fin:tr.reduce((a,t)=>a+t.m,0)-cp}}
