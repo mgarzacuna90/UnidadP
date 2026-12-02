@@ -84,7 +84,8 @@ function liqV(){const a=S.loans.filter(liq).sort((x,y)=>x.fecha<y.fecha?1:-1);re
 render();
 const TOPE=5000;
 function ordL(){S.loans.sort((a,b)=>a.fecha<b.fecha?1:a.fecha>b.fecha?-1:0)}
-function cobRows(X){return S.loans.map(l=>({l,row:due(l,X),s:st(l,P(X))})).filter(x=>x.row&&x.s.intP>0.5)}
+function cobE(l,X){const h=today(),x=P(X);return x>h&&atr(l,h)>0?h:x} // fecha de evaluación: la catorcena elegida; si aún no llega y el préstamo ya está atrasado, hoy (multa real)
+function cobRows(X){return S.loans.map(l=>{const h=cobE(l,X),s=st(l,h);return{l,s,row:{d:h,int:s.intP,mp:s.mp,cap:0,tot:s.intP+s.mp}}}).filter(x=>x.s.intP>0.5||x.s.mp>0.5)}
 function mkEnv(){const k=window._mk;if(!k)return;(S.env=S.env||{})[k[0]+'|'+k[1]]={t:new Date().toISOString(),u:window._me||''};save();render()}
 function invRows(){const rows=S.loans.slice().sort((a,b)=>cli(a.cid).nombre.localeCompare(cli(b.cid).nombre,'es',{sensitivity:'base'})||(a.fecha<b.fecha?1:-1)).map(l=>{const s=st(l);return{n:cli(l.cid).nombre,p:l.monto,i:s.acc,d:s.debe}});return{rows,tp:rows.reduce((a,r)=>a+r.p,0),ti:rows.reduce((a,r)=>a+r.i,0),td:rows.reduce((a,r)=>a+r.d,0),disp:tot().disp}}
 function mkInv(){const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'}),W=210,L=14,B=283,R=invRows();let y=16;
