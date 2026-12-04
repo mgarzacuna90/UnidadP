@@ -37,9 +37,9 @@ async function restaurarJson(inp){const f=inp.files&&inp.files[0];inp.value='';i
 try{j=JSON.parse(await f.text())}catch(e){return alert('El archivo no es un respaldo válido (no se pudo leer).')}
 const err=respaldoErr(j);if(err)return alert('No se puede restaurar: '+err);window._rj=j;
 modal('<h3>¿Restaurar este respaldo?</h3><p class="mu">Contiene '+j.clientes.length+' clientes, '+j.loans.length+' préstamos y un capital inicial de '+M(+j.fondo)+'. Se reemplazarán TODOS los datos actuales. Antes se descargará una copia de lo que tienes ahora, y la versión actual también queda en el historial de respaldos de Supabase.</p><button class="r" style="padding:9px 14px" onclick="doRestaurar()">Sí, restaurar</button>')}
-function doRestaurar(){const j=window._rj;window._rj=null;if(!j)return;respaldoJson();const sim=S.sim;
+function doRestaurar(){const j=window._rj;window._rj=null;if(!j)return;respaldoJson();
 j.banks=j.banks||[];j.log=Array.isArray(j.log)?j.log:[];j.env=j.env&&typeof j.env==='object'?j.env:{};delete j.sim;j.ancla='2026-11-04';
-S=j;S.sim=sim;lg('Se restauró un respaldo ('+S.clientes.length+' clientes, '+S.loans.length+' préstamos)');closeM();render();toast('Respaldo restaurado')}
+S=j;lg('Se restauró un respaldo ('+S.clientes.length+' clientes, '+S.loans.length+' préstamos)');closeM();render();toast('Respaldo restaurado')}
 function csvTotal(){save2('prestamos.csv','Cliente,Monto,Tasa,Inicio,Capital pendiente,Interes pendiente,Debe\n'+S.loans.map(l=>{const s=st(l);return[cli(l.cid).nombre,l.monto,l.tasa,l.fecha,s.capP,s.intP,s.debe].map(x=>'"'+x+'"').join(',')}).join('\n'),'text/csv')}
 render();
 window.alert=t=>toast(t);

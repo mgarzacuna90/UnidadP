@@ -50,7 +50,7 @@ async function integrar(msg){
  if(error||!data)throw error||new Error('sin datos');
  const srv=snap(data.json);srv.ancla='2026-11-04';
  const ctx={conf:0},nuevo=canon(snap(S))===canon(BASE)?srv:m3(BASE,snap(S),srv,ctx,'');
- const sim=S.sim;S=nuevo;S.sim=sim;S.ancla='2026-11-04';VER=data.version;BASE=snap(srv);
+ S=nuevo;S.ancla='2026-11-04';VER=data.version;BASE=snap(srv);
  render();
  if(ctx.conf)toast('Se combinaron los cambios, pero '+ctx.conf+' cambio(s) tuyo(s) no se pudieron aplicar (gana el otro usuario). Revísalos.');else if(msg)toast(msg);
  if(hayCambios())cloudSave();
@@ -61,7 +61,7 @@ window.addEventListener('beforeunload',e=>{if(BASE&&hayCambios()){e.preventDefau
 
 const $=s=>document.querySelector(s);let S;
 S=window.__INIT||null;
-S=S||{fondo:0,banks:[],clientes:[],loans:[],ancla:''};S.sim='';S.ancla='2026-11-04';S.seed2=S.seed3=S.seed4=S.seed5=true;
+S=S||{fondo:0,banks:[],clientes:[],loans:[],ancla:''};S.ancla='2026-11-04';S.seed2=S.seed3=S.seed4=S.seed5=true;
 S.seed1=true;BASE=snap(S);
 let V='home',dl=null;
 const save=()=>{cloudSave();return true};
@@ -69,7 +69,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const M=n=>(+n||0).toLocaleString('es-MX',{style:'currency',currency:'MXN'});
 const D=d=>d.toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'});
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const P=s=>new Date(s+'T12:00:00');const today=()=>{if(S.sim)return P(S.sim);const d=new Date();d.setHours(12,0,0,0);return d};
+const P=s=>new Date(s+'T12:00:00');const today=()=>{const d=new Date();d.setHours(12,0,0,0);return d};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const cli=id=>S.clientes.find(c=>c.id==id)||{nombre:'(eliminado)'};
 function cats(from,n){const a0=P(S.ancla||iso(today())),k0=Math.floor((from-a0)/864e5/14)-2,o=[];for(let k=k0;o.length<n;k++){const f=new Date(a0);f.setDate(f.getDate()+k*14);const e=CAT_EXC[iso(f)],a=e?P(e):f;if(a>from)o.push(new Date(a))}return o}
@@ -91,12 +91,9 @@ function goBack(f='loans'){if(H>0)history.back();else go(f)}
 addEventListener('popstate',e=>{H=Math.max(0,H-1);V=(e.state&&e.state.v)||'home';render()});
 try{history.replaceState({v:'home'},'')}catch(e){}
 function render(){ordL();ordC();['home','loans','cfg'].forEach(x=>$('#n-'+x).classList.toggle('on',V==x||(x=='home'&&(V=='cob'||V=='cal'))||(x=='cfg'&&['cli','bank','fondo'].includes(V))||(x=='loans'&&(V=='new'||V.startsWith('loan:')))));
-$('#app').innerHTML=simbar()+(V=='home'?home():V=='cob'?cobros():V=='cal'?calV():V=='proy'?projCard(proy()):V=='cli'?clis():V=='bank'?banks():V=='cfg'?cfg():V=='fondo'?fondoV():V=='loans'?loans():V=='new'?nuevo():detalle(V.slice(5)));if(V=='new')sim();if(V==='loan:hlog'){$('#n-loans').classList.remove('on');$('#n-cfg').classList.add('on')}}
+$('#app').innerHTML=(V=='home'?home():V=='cob'?cobros():V=='cal'?calV():V=='proy'?projCard(proy()):V=='cli'?clis():V=='bank'?banks():V=='cfg'?cfg():V=='fondo'?fondoV():V=='loans'?loans():V=='new'?nuevo():detalle(V.slice(5)));if(V=='new')sim();if(V==='loan:hlog'){$('#n-loans').classList.remove('on');$('#n-cfg').classList.add('on')}}
 let CD=null;
 function toast(t){const m=document.createElement('div');m.textContent=t;m.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--ac);color:#fff;padding:8px 14px;border-radius:20px;z-index:20';document.body.append(m);setTimeout(()=>m.remove(),3000)}
-function setSim(v){S.sim=v;CD=null;render()}
-function mv(n){const d=today();d.setDate(d.getDate()+n);setSim(iso(d))}
-function simbar(){return`<div class="card" style="margin-top:0"><div class="k">Navegar en el tiempo · hoy es ${D(today())} ${S.sim?'<b class="rd">(simulación)</b>':''}</div><div style="display:flex;gap:6px;margin-top:6px"><button class="s" style="margin:0;white-space:nowrap" onclick="mv(-14)">‹ 14d</button><input type="date" value="${iso(today())}" onchange="setSim(this.value)"><button class="s" style="margin:0;white-space:nowrap" onclick="mv(14)">14d ›</button>${S.sim?`<button style="margin:0" onclick="setSim('')">Hoy</button>`:''}</div></div>`}
 function cd(){const y=new Date(today());y.setDate(y.getDate()-1);return CD||iso(cats(y,1)[0])}
 function isCat(X){return !!S.ancla&&iso(cats(new Date(P(X)-864e5),1)[0])===X}
 function due(l,X){const s=st(l,P(X));return s.ci>0?{d:P(X),int:s.ci,cap:0,tot:s.ci}:null}
