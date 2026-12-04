@@ -5,7 +5,7 @@ const snap=o=>{const j=JSON.parse(JSON.stringify(o));delete j.sim;return j};
 const canon=x=>x===undefined?'~':JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,c)=>(a[c]=v[c],a),{}):v);
 const hayCambios=()=>canon(snap(S))!==canon(BASE);
 function aviso(t){let e=document.getElementById('sgbar');if(!t){if(e)e.remove();return}if(!e){e=document.createElement('div');e.id='sgbar';e.style.cssText='position:fixed;top:0;left:0;right:0;z-index:98;background:#b54708;color:#fff;padding:8px;font-size:13px;text-align:center';document.body.appendChild(e)}e.textContent=t}
-function cloudSave(){clearTimeout(_tm);_tm=setTimeout(enviar,SAVE_MS)}
+function cloudSave(){if(window.__SOCIO)return;clearTimeout(_tm);_tm=setTimeout(enviar,SAVE_MS)}
 async function enviar(){
  if(_busy){_again=true;return}
  _busy=true;
@@ -56,7 +56,7 @@ async function integrar(msg){
  if(hayCambios())cloudSave();
 }
 function recarga(msg){return integrar(msg)}
-window.sb.channel('datos').on('postgres_changes',{event:'UPDATE',schema:'public',table:'prestamos_datos'},p=>{if(!_busy&&p.new.version>VER)integrar('Datos actualizados por otro usuario').catch(e=>aviso('No se pudo actualizar: '+((e&&e.message)||'sin conexión')))}).subscribe();
+if(!window.__SOCIO)window.sb.channel('datos').on('postgres_changes',{event:'UPDATE',schema:'public',table:'prestamos_datos'},p=>{if(!_busy&&p.new.version>VER)integrar('Datos actualizados por otro usuario').catch(e=>aviso('No se pudo actualizar: '+((e&&e.message)||'sin conexión')))}).subscribe();
 window.addEventListener('beforeunload',e=>{if(BASE&&hayCambios()){e.preventDefault();e.returnValue=''}});
 
 const $=s=>document.querySelector(s);let S;
@@ -86,7 +86,7 @@ const futN=(l,n)=>futD(l,cats(today(),n));
 const alt=(s,p)=>{const a=s.al[p.id];return a?(a.m>0?'Multa '+M(a.m)+' · ':'')+'Interés '+M(a.i)+' · Capital '+M(a.c):''};
 function tot(){let pr=0,ac=0,ip=0,pag=0,mo=0;S.loans.filter(l=>P(l.fecha)<=today()).forEach(l=>{const s=st(l);pr+=s.capP;ac+=s.acc;ip+=s.ip;mo+=TR(l).filter(t=>P(t.f)<=today()).reduce((a,t)=>a+t.m,0);pag+=s.cp+s.ip+s.mc});return{pr,ac,ip,disp:(+S.fondo||0)-mo+pag}}
 let H=0;
-function go(v,np){V=v;if(!np){try{history.pushState({v},'');H++}catch(e){}}render();window.scrollTo(0,0)}
+function go(v,np){if(window.__SOCIO&&!['home','loans','loan:liq'].includes(v))return;V=v;if(!np){try{history.pushState({v},'');H++}catch(e){}}render();window.scrollTo(0,0)}
 function goBack(f='loans'){if(H>0)history.back();else go(f)}
 addEventListener('popstate',e=>{H=Math.max(0,H-1);V=(e.state&&e.state.v)||'home';render()});
 try{history.replaceState({v:'home'},'')}catch(e){}

@@ -38,7 +38,9 @@ async function bootStart(){_L().style.display='flex';
 if(!window.sb){_msg('Falta configurar config.js (URL y clave de Supabase).');return}
 try{const {data:{session}}=await window.sb.auth.getSession();if(!session)return;
 let {data,error}=await window.sb.from('prestamos_datos').select('json,version').eq('id',1).maybeSingle();if(error){_msg('Error al cargar: '+error.message);return}
-if(!data){const r=await window.sb.from('prestamos_datos').insert({id:1,json:{fondo:0,banks:[],clientes:[],loans:[],ancla:''},version:1}).select('json,version').single();if(r.error){_msg('Esta cuenta no tiene acceso a esta aplicación.');await window.sb.auth.signOut();return}data=r.data}
+if(!data){const so=await window.sb.from('prestamos_socio').select('json,version').eq('id',1).maybeSingle();
+if(so.data){window.__SOCIO=true;window.__INIT=so.data.json;window.__VER=so.data.version;document.getElementById('n-cfg').style.display='none';_L().style.display='none';_load(0);return}
+const r=await window.sb.from('prestamos_datos').insert({id:1,json:{fondo:0,banks:[],clientes:[],loans:[],ancla:''},version:1}).select('json,version').single();if(r.error){_msg('Esta cuenta no tiene acceso a esta aplicación.');await window.sb.auth.signOut();return}data=r.data}
 window.__INIT=data.json;window.__VER=data.version;_L().style.display='none';
 _load(0)}catch(e){_msg('Error: '+e.message)}}
 async function entrar(){if(!window.sb)return _msg('Falta configurar config.js');const {error}=await window.sb.auth.signInWithPassword({email:document.getElementById('lu').value.trim(),password:document.getElementById('lp').value});if(error){_msg('Correo o contraseña incorrectos');return}bootStart()}
