@@ -33,7 +33,7 @@ const _ok=window.SB_URL&&window.SB_KEY&&!String(window.SB_URL).includes('PEGA_AQ
 const _L=()=>document.getElementById('login'),_msg=t=>{const e=document.getElementById('le');if(e)e.textContent=t};
 if(_ok){try{window.sb=window.supabase.createClient(window.SB_URL,window.SB_KEY)}catch(e){}}
 const _parts=['app1.js','app2.js','app3.js','app4.js'];
-function _load(i){if(i>=_parts.length){if(typeof go!=='function')_err('La aplicación no arrancó.');return}const s=document.createElement('script');s.src=_parts[i]+'?v='+Date.now();s.onload=()=>_load(i+1);s.onerror=()=>_err('No se pudo cargar '+_parts[i]+'. Revisa que esté subido con ese nombre exacto.');document.body.appendChild(s)}
+function _load(i){if(i==0){if(window.__CARGADO)return;window.__CARGADO=true}if(i>=_parts.length){if(typeof go!=='function')_err('La aplicación no arrancó.');return}const s=document.createElement('script');s.src=_parts[i]+'?v='+Date.now();s.onload=()=>_load(i+1);s.onerror=()=>_err('No se pudo cargar '+_parts[i]+'. Revisa que esté subido con ese nombre exacto.');document.body.appendChild(s)}
 async function bootStart(){_L().style.display='flex';
 if(!window.sb){_msg('Falta configurar config.js (URL y clave de Supabase).');return}
 try{const {data:{session}}=await window.sb.auth.getSession();if(!session)return;
