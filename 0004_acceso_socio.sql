@@ -16,7 +16,7 @@ create policy "solo el socio lee"
   on public.prestamos_socio
   for select
   to authenticated
-  using ((auth.jwt() ->> 'email') = '<CORREO_SOCIO>');
+  using ((auth.jwt() ->> 'email') = 'naschmaster@hotmail.com');
 
 revoke all on public.prestamos_socio from anon, authenticated;
 grant select on public.prestamos_socio to authenticated;
