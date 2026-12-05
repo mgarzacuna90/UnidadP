@@ -48,7 +48,7 @@ Objeto global con todos los datos (forma completa en `docs/DATABASE.md`). Se mod
 - Al cerrar la pestaña con cambios sin guardar, el navegador pide confirmación.
 
 ## Modo socio (solo lectura)
-Si la cuenta no tiene acceso a `prestamos_datos` pero sí a `prestamos_socio`, la app arranca con `window.__SOCIO = true`: oculta Configuración, solo permite `home`, `loans` y `loan:liq`, y `cloudSave()` no guarda nada. La tabla `prestamos_socio` está definida en `supabase/migrations/0004_acceso_socio.sql` (propuesta; confirma en Supabase si está aplicada).
+Si la cuenta no tiene acceso a `prestamos_datos` pero sí a `prestamos_socio`, la app arranca con `window.__SOCIO = true`: oculta Configuración, solo permite `home`, `loans` y `loan:liq`, y `cloudSave()` no guarda nada. La tabla `prestamos_socio` está definida en `supabase/migrations/0004_acceso_socio.sql` (migración aplicada el 2026-12-04 y probada por el usuario).
 
 ## Pruebas
 `tests/cargar.js` crea un “navegador falso” con `vm`, carga los archivos en el orden de `index.html` y deja ejecutar funciones reales. `tests/ayuda.js` junta los archivos del motor para las pruebas que no necesitan pantalla. Detalle de qué se prueba en `docs/FEATURES_AND_ISSUES.md`.
