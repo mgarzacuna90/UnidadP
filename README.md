@@ -2,11 +2,26 @@
 
 App web (HTML + JavaScript, sin build) para llevar préstamos personales con cobro de interés por catorcena: clientes, préstamos, abonos con comprobante, cobros, mensajes de WhatsApp y reportes (PDF, Excel, CSV).
 
-- Frontend: sitio estático. Archivos: `index.html`, `config.js`, `app1.js` … `app4.js`.
+- Frontend: sitio estático. Archivos: `index.html`, `config.js`, `css/estilos.css` y la carpeta `js/` (ver «Estructura»).
 - Backend: Supabase (Auth + Postgres + Realtime). Proyecto Supabase: `UnidadP` (región us-east-1).
 - Datos: una sola fila JSON en la tabla `prestamos_datos` (ver `docs/DATABASE.md`).
 - Acceso: solo 2 cuentas autorizadas por RLS. No hay registro de usuarios en la app.
-- Sin package.json ni proceso de build. Pruebas del motor de intereses con Node (sin dependencias): `node tests/motor.test.js`, `node tests/instantanea.js` y `node tests/guardado.test.js`, `node tests/pantallas.js` y `node tests/acciones.test.js` (ver `tests/`).
+- Sin package.json ni proceso de build. Pruebas del motor de intereses con Node (sin dependencias): `node tests/catorcenas.test.js`, `node tests/multa.test.js`, `node tests/primer_cargo.test.js`, `node tests/socio.test.js`, `node tests/motor.test.js`, `node tests/instantanea.js` y `node tests/guardado.test.js`, `node tests/pantallas.js` y `node tests/acciones.test.js` (ver `tests/`).
+
+## Estructura
+```
+index.html, config.js, css/estilos.css
+js/nucleo/     utilidades, nube (Supabase), estado (S), router (go/render), modales
+js/motor/      catorcenas, intereses  (reglas puras, sin pantalla; las pruebas las cargan directo)
+js/vistas/     inicio, cobros, calendario, clientes, prestamos, configuracion  (arman el HTML)
+js/acciones/   abonos, prestamos (crear/editar/reestructurar), multas, historial
+js/reportes/   mensajes, pdf, excel, respaldo
+js/arranque.js dibuja la primera pantalla (siempre al final)
+tests/         pruebas con Node (+ cargar.js, ayuda.js)
+supabase/migrations/   scripts SQL
+```
+**Orden de carga:** la lista `_parts` de `index.html` es la única fuente de verdad (las pruebas la leen de ahí). Si agregas un archivo, agrégalo ahí; `utilidades` y `motor` van primero y `arranque.js` al final.
+Las funciones siguen siendo globales a propósito: los `onclick="..."` del HTML las llaman por nombre.
 
 ## Documentación
 - `CLAUDE.md`: reglas de trabajo e instrucciones de arranque.
