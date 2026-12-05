@@ -1,5 +1,6 @@
--- PROPUESTA (NO aplicada). Acceso de solo lectura para un socio, con una tabla aparte y reducida.
--- Antes de aplicar: sustituir <CORREO_SOCIO> y crear el usuario en Supabase (Authentication).
+-- Aplicada el 2026-12-04 en el proyecto UnidadP (autorizada por el usuario; el correo real del socio está solo en la política de Supabase, aquí va como <CORREO_SOCIO>).
+-- Acceso de solo lectura para un socio, con una tabla aparte y reducida.
+-- Si se vuelve a aplicar (otro proyecto o restauración): sustituir <CORREO_SOCIO> y crear el usuario en Supabase (Authentication).
 -- El socio NO tiene acceso a prestamos_datos (la política de las 2 cuentas no cambia):
 -- solo lee prestamos_socio, que no trae teléfonos, datos bancarios, comprobantes, historial ni mensajes de cobro.
 
