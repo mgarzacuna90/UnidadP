@@ -6,7 +6,7 @@ App web (HTML + JavaScript, sin build) para llevar préstamos personales con cob
 - Backend: Supabase (Auth + Postgres + Realtime). Proyecto Supabase: `UnidadP` (región us-east-1).
 - Datos: una sola fila JSON en la tabla `prestamos_datos` (ver `docs/DATABASE.md`).
 - Acceso: solo 2 cuentas autorizadas por RLS. No hay registro de usuarios en la app.
-- Sin package.json ni proceso de build. Pruebas del motor de intereses con Node (sin dependencias): `node tests/catorcenas.test.js`, `node tests/multa.test.js`, `node tests/primer_cargo.test.js`, `node tests/socio.test.js`, `node tests/motor.test.js`, `node tests/instantanea.js` y `node tests/guardado.test.js`, `node tests/pantallas.js` y `node tests/acciones.test.js` (ver `tests/`).
+- Sin package.json ni proceso de build. Pruebas del motor de intereses con Node (sin dependencias): `node tests/catorcenas.test.js`, `node tests/multa.test.js`, `node tests/primer_cargo.test.js` y `node tests/socio.test.js`.
 
 ## Estructura
 ```
@@ -29,12 +29,12 @@ Las funciones siguen siendo globales a propósito: los `onclick="..."` del HTML 
 - `docs/BUSINESS_RULES.md`: reglas de interés, reestructura, límites.
 - `docs/DATABASE.md`: tabla, RLS, formato del JSON.
 - `docs/FEATURES_AND_ISSUES.md`: funcionalidades, pendientes, riesgos, decisiones.
-- `supabase/migrations/0001_baseline.sql`: esquema reconstruido (no aplicado).
-- `supabase/migrations/0002_respaldo_versiones.sql`: respaldo de versiones (aplicada el 2026-11-29).
 - `supabase/migrations/0003_permisos.sql`: permisos mínimos por rol (aplicada el 2026-12-01).
+- `supabase/migrations/0004_acceso_socio.sql`: acceso de solo lectura para un socio (propuesta; confirmar si está aplicada).
+- `0001_baseline.sql` y `0002_respaldo_versiones.sql` (esta aplicada el 2026-11-29) no están en el repositorio.
 
 ## Configuración
 `config.js` define `window.SB_URL` y `window.SB_KEY` (clave anon). Cualquier otra clave (service_role) NUNCA debe ir en el repositorio.
 
 ## Despliegue
-No verificado (probablemente hosting estático, p. ej. GitHub Pages). Confirmar y documentar aquí.
+Sitio estático publicado desde GitHub (probablemente GitHub Pages; confirmar y documentar aquí). Para actualizar: subir los archivos al repositorio y recargar con Ctrl+F5.
