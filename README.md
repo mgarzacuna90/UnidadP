@@ -30,7 +30,7 @@ Las funciones siguen siendo globales a propósito: los `onclick="..."` del HTML 
 - `docs/DATABASE.md`: tabla, RLS, formato del JSON.
 - `docs/FEATURES_AND_ISSUES.md`: funcionalidades, pendientes, riesgos, decisiones.
 - `supabase/migrations/0003_permisos.sql`: permisos mínimos por rol (aplicada el 2026-12-01).
-- `supabase/migrations/0004_acceso_socio.sql`: acceso de solo lectura para un socio (propuesta; confirmar si está aplicada).
+- `supabase/migrations/0004_acceso_socio.sql`: acceso de solo lectura para un socio (aplicada el 2026-12-04).
 - `0001_baseline.sql` y `0002_respaldo_versiones.sql` (esta aplicada el 2026-11-29) no están en el repositorio.
 
 ## Configuración
