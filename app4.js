@@ -79,8 +79,8 @@ function logReset(){modal('<h3>¿Reiniciar el historial?</h3><p class="mu">Se bo
 function doLogReset(){S.log=[];save();closeM();render();toast('Historial reiniciado')}
 render();
 function liq(l){return P(l.fecha)<=today()&&st(l).debe<0.5}
-function loans(){const act=S.loans.filter(l=>!liq(l)),nl=S.loans.length-act.length;return`<h2>Préstamos</h2><div style="display:flex;gap:8px">${window.__SOCIO?'':`<button style="flex:1;margin:0" onclick="go('new')">+ Crear préstamo</button>`}<button class="s" style="flex:1;margin:0" onclick="go('loan:liq')">Liquidados (${nl})</button></div><div class="card" style="margin-top:10px">${act.map(rowL).join('')||'<div class="mu">Sin préstamos.</div>'}</div>`}
-function liqV(){const a=S.loans.filter(liq).sort((x,y)=>x.fecha<y.fecha?1:-1);return`<h2>Préstamos liquidados</h2><div class="card">${a.map(rowL).join('')||'<div class="mu">Aún no hay préstamos liquidados.</div>'}</div>`}
+function loans(){const act=S.loans.filter(l=>!liq(l)),nl=S.loans.length-act.length;return`${window.__SOCIO?socioBar('Préstamos'):'<h2>Préstamos</h2>'}<div style="display:flex;gap:8px">${window.__SOCIO?'':`<button style="flex:1;margin:0" onclick="go('new')">+ Crear préstamo</button>`}<button class="s" style="flex:1;margin:0" onclick="go('loan:liq')">Liquidados (${nl})</button></div><div class="card" style="margin-top:10px">${act.map(rowL).join('')||'<div class="mu">Sin préstamos.</div>'}</div>`}
+function liqV(){const a=S.loans.filter(liq).sort((x,y)=>x.fecha<y.fecha?1:-1);return`${window.__SOCIO?socioBar('Préstamos liquidados'):'<h2>Préstamos liquidados</h2>'}<div class="card">${a.map(rowL).join('')||'<div class="mu">Aún no hay préstamos liquidados.</div>'}</div>`}
 render();
 const TOPE=5000;
 function ordL(){S.loans.sort((a,b)=>a.fecha<b.fecha?1:a.fecha>b.fecha?-1:0)}
