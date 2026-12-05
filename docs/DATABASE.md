@@ -1,0 +1,68 @@
+# Base de datos (Supabase, proyecto UnidadP, región us-east-1)
+
+Versión: V14 (2026-12-04). Cambios sobre V12: nueva tabla `prestamos_socio` con su política, función y trigger (migración 0004, aplicada el 2026-12-04 y verificada con una consulta: 1 fila). Estado de la BD verificado el 2026-12-04 solo en lo que se indica abajo.
+
+Verificado en la BD real el 2026-11-28. El esquema base se creó a mano (`supabase/migrations/0001_baseline.sql` es una reconstrucción, NO aplicada). Migraciones aplicadas: `0002_respaldo_versiones` (2026-11-29), `0003_permisos` (2026-12-01) y `0004_acceso_socio` (2026-12-04).
+
+## Tabla `public.prestamos_datos` (RLS activa)
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | integer PK | default 1, CHECK `id = 1` (una sola fila) |
+| json | jsonb | todo el estado de la app |
+| version | integer | default 1; bloqueo optimista |
+| updated_at | timestamptz | default now() |
+
+Estado al 2026-12-01: 1 fila, versión 116; 0 préstamos y 31 clientes, historial vacío. Los 19 préstamos demo se borraron el 2026-11-30 (copia previa en `prestamos_respaldos`, versión 112) y el historial global se reinició el 2026-12-01.
+Estado al aplicar 0004 (2026-12-04): versión 136 (copiada a `prestamos_socio`), 31 clientes y 1 préstamo.
+
+## RLS
+Una política `solo las 2 cuentas de prestamos`: ALL, rol `authenticated`, USING y WITH CHECK `auth.jwt()->>'email' = ANY(<2 correos fijos>)`. Los correos están escritos en la política (no se listan aquí). Agregar o cambiar una cuenta exige editar la política.
+Permisos de tabla (migración 0003): `anon` sin privilegios; `authenticated` solo SELECT/INSERT/UPDATE en `prestamos_datos` y SELECT en `prestamos_respaldos`; `guardar_respaldo` sin EXECUTE para la API (el trigger sigue funcionando; verificado el 2026-12-01).
+
+## Tabla `public.prestamos_socio` (RLS activa) — migración 0004
+Copia REDUCIDA y de solo lectura del estado, para la cuenta del socio (una sola fila: `id` 1 con CHECK, `json` jsonb not null, `version`, `updated_at`). Contiene `fondo`, `ancla`, `clientes [{id, nombre}]` y `loans [{id, cid, monto, tasa, fecha, tr, rs, rs0, mx [{h}], pagos [{id, fecha, monto}]}]`. NO contiene teléfonos, `banks`, comprobantes (`img`), `hist`, `log`, `env`, `nota`/`u` de multas ni correos.
+Política `solo el socio lee`: SELECT, rol `authenticated`, `auth.jwt()->>'email' = '<correo del socio>'` (el correo está escrito en la política, no se lista aquí). `anon` sin permisos; `authenticated` solo SELECT; nadie escribe por la API. El socio NO tiene política en `prestamos_datos` ni en `prestamos_respaldos`.
+Se llena con el trigger `trg_socio` (AFTER INSERT o UPDATE OF json en `prestamos_datos`) que llama a `sync_socio()` (security definer, sin EXECUTE para la API), y ésta a `reducir_para_socio(jsonb)` (inmutable, sin EXECUTE para la API). Si `sync_socio` falla, emite un warning y NO bloquea el guardado principal (la copia del socio quedaría atrasada). La migración incluye una carga inicial y las líneas para deshacerla.
+Verificado el 2026-12-04: tras aplicarla, `prestamos_socio` tenía 1 fila con versión 136, 31 clientes y 1 préstamo. Verificado por el usuario el 2026-12-04: un cambio hecho con su cuenta completa aparece en la vista del socio al recargar (el trigger `trg_socio` funciona en un guardado real). Sin verificar: que el socio no pueda leer otras tablas por la API.
+No está en la publicación realtime: el socio ve los datos al entrar o recargar.
+
+## Tabla `public.prestamos_respaldos` (RLS activa) — migración 0002
+Guarda la versión ANTERIOR de `prestamos_datos` en cada UPDATE (trigger `trg_respaldo`, función `guardar_respaldo`, security definer) y conserva las últimas 200. Columnas: `id` bigserial, `version`, `json`, `creado`. Misma política de acceso que `prestamos_datos` (copiada de la real); `anon` sin permisos. Incluye una copia inicial de la versión 99.
+Restaurar (manual, con cuidado): `update public.prestamos_datos set json = (select json from public.prestamos_respaldos where version = <N> order by id desc limit 1) where id = 1;` Después, recargar la app en ambas cuentas (la versión de la fila no cambia el contador del cliente).
+Verificado el 2026-11-29: el trigger guarda una copia en cada guardado.
+
+## Otros objetos
+- Realtime: `prestamos_datos` está en la publicación `supabase_realtime`.
+- Funciones y triggers: `guardar_respaldo` / `trg_respaldo` (0002) y `sync_socio` / `trg_socio` / `reducir_para_socio` (0004). Cron, Storage: ninguno. Extensiones: pg_stat_statements, uuid-ossp, pgcrypto, supabase_vault.
+- Auth: 3 usuarios: 2 cuentas completas y 1 de solo lectura (socio; creada el 2026-12-04, confirmación no verificada); correo + contraseña. Advisor: protección contra contraseñas filtradas desactivada. Sin verificar: registro abierto, SMTP, URLs de redirección.
+
+## Formato del JSON (`json`)
+```
+{
+  fondo: number,                       // capital inicial
+  banks: [{id, banco, titular, cuenta}],
+  clientes: [{id, nombre, tel}],
+  loans: [{
+    id, cid,                           // cid = id de cliente
+    monto, tasa, fecha,                // fecha 'YYYY-MM-DD'
+    modo:'interes', ab:0, n:12,        // campos heredados, sin uso real
+    pagos: [{id, fecha, monto, img}],  // img = data URL (imagen o PDF) o null
+    tr: [{f, m, t}],                   // tramos (monto, tasa por fecha)
+    hist: [{f, txt}],                  // historial del préstamo
+    prev, rs, rs0, demo,               // reestructura / ejemplo (opcionales)
+    mx: [{h, f, nota, u}]              // multa quitada hasta la fecha h (opcional; f = día en que se quitó, u = correo)
+  }],
+  ancla, corte,                        // ancla se pisa desde el código
+  log: [{t, u, txt}],                  // historial global (máx. 1000)
+  env: { 'idPrestamo|fecha': {t, u} }, // mensajes de cobro enviados
+  seed1..seed5, mig6                   // banderas de migraciones/precarga viejas
+}
+```
+Los ids son cadenas aleatorias (`Math.random().toString(36)`).
+
+## Riesgos de este diseño
+- Cada guardado reescribe todo el JSON (comprobantes incluidos) y el evento realtime lo reenvía completo.
+- Un bug en el cliente puede sobrescribir todos los datos; el historial de 200 versiones lo mitiga, pero no hay exportación de respaldo fuera de Supabase.
+- Autorización por correo escrito en la política (en `prestamos_datos` los 2 correos; en `prestamos_socio` el del socio). Agregar otro socio exige editar la política de `prestamos_socio`.
+- La copia del socio depende del trigger: si falla queda atrasada sin avisar (solo un warning en los logs de Postgres).
+- La migración 0004 se aplicó sin haberla probado antes en un Postgres local; después se verificó con una consulta.
