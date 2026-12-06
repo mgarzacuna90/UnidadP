@@ -31,7 +31,7 @@ Las funciones siguen siendo globales a propósito: los `onclick="..."` del HTML 
 - `docs/FEATURES_AND_ISSUES.md`: funcionalidades, pendientes, riesgos, decisiones.
 - `supabase/migrations/0003_permisos.sql`: permisos mínimos por rol (aplicada el 2026-12-01).
 - `supabase/migrations/0004_acceso_socio.sql`: acceso de solo lectura para un socio (aplicada el 2026-12-04).
-- `supabase/migrations/0005_search_path_vacio.sql`: PROPUESTA opcional de seguridad, NO aplicada (requiere autorización).
+- `supabase/migrations/0005_search_path_vacio.sql`: `search_path` vacío en las funciones del socio (aplicada el 2026-12-05).
 - `0001_baseline.sql` y `0002_respaldo_versiones.sql` (esta aplicada el 2026-11-29) no están en el repositorio.
 
 ## Configuración

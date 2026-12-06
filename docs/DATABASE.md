@@ -1,8 +1,8 @@
 # Base de datos (Supabase, proyecto UnidadP, región us-east-1)
 
-Versión: V15 (2026-12-05; sin cambios en la BD, solo se anota la propuesta 0005). Versión V14 (2026-12-04). Cambios sobre V12: nueva tabla `prestamos_socio` con su política, función y trigger (migración 0004, aplicada el 2026-12-04 y verificada con una consulta: 1 fila). Estado de la BD verificado el 2026-12-04 solo en lo que se indica abajo.
+Versión: V16 (2026-12-05): migración 0005 aplicada y acceso del socio verificado. Versión V15 (2026-12-05). Versión V14 (2026-12-04). Cambios sobre V12: nueva tabla `prestamos_socio` con su política, función y trigger (migración 0004, aplicada el 2026-12-04 y verificada con una consulta: 1 fila). Estado de la BD verificado el 2026-12-04 solo en lo que se indica abajo.
 
-Verificado en la BD real el 2026-11-28. El esquema base se creó a mano (`supabase/migrations/0001_baseline.sql` es una reconstrucción, NO aplicada). Migraciones aplicadas: `0002_respaldo_versiones` (2026-11-29), `0003_permisos` (2026-12-01) y `0004_acceso_socio` (2026-12-04).
+Verificado en la BD real el 2026-11-28. El esquema base se creó a mano (`supabase/migrations/0001_baseline.sql` es una reconstrucción, NO aplicada). Migraciones aplicadas: `0002_respaldo_versiones` (2026-11-29), `0003_permisos` (2026-12-01), `0004_acceso_socio` (2026-12-04) y `0005_search_path_vacio` (2026-12-05).
 
 ## Tabla `public.prestamos_datos` (RLS activa)
 | Columna | Tipo | Notas |
@@ -23,7 +23,7 @@ Permisos de tabla (migración 0003): `anon` sin privilegios; `authenticated` sol
 Copia REDUCIDA y de solo lectura del estado, para la cuenta del socio (una sola fila: `id` 1 con CHECK, `json` jsonb not null, `version`, `updated_at`). Contiene `fondo`, `ancla`, `clientes [{id, nombre}]` y `loans [{id, cid, monto, tasa, fecha, tr, rs, rs0, mx [{h}], pagos [{id, fecha, monto}]}]`. NO contiene teléfonos, `banks`, comprobantes (`img`), `hist`, `log`, `env`, `nota`/`u` de multas ni correos.
 Política `solo el socio lee`: SELECT, rol `authenticated`, `auth.jwt()->>'email' = '<correo del socio>'` (el correo está escrito en la política, no se lista aquí). `anon` sin permisos; `authenticated` solo SELECT; nadie escribe por la API. El socio NO tiene política en `prestamos_datos` ni en `prestamos_respaldos`.
 Se llena con el trigger `trg_socio` (AFTER INSERT o UPDATE OF json en `prestamos_datos`) que llama a `sync_socio()` (security definer, sin EXECUTE para la API), y ésta a `reducir_para_socio(jsonb)` (inmutable, sin EXECUTE para la API). Si `sync_socio` falla, emite un warning y NO bloquea el guardado principal (la copia del socio quedaría atrasada). La migración incluye una carga inicial y las líneas para deshacerla.
-Verificado el 2026-12-04: tras aplicarla, `prestamos_socio` tenía 1 fila con versión 136, 31 clientes y 1 préstamo. Verificado por el usuario el 2026-12-04: un cambio hecho con su cuenta completa aparece en la vista del socio al recargar (el trigger `trg_socio` funciona en un guardado real). Sin verificar: que el socio no pueda leer otras tablas por la API.
+Verificado el 2026-12-04: tras aplicarla, `prestamos_socio` tenía 1 fila con versión 136, 31 clientes y 1 préstamo. Verificado por el usuario el 2026-12-04: un cambio hecho con su cuenta completa aparece en la vista del socio al recargar (el trigger `trg_socio` funciona en un guardado real). Verificado el 2026-12-05 simulando la sesión del socio (rol `authenticated` con su correo): ve 0 filas de `prestamos_datos`, 0 de `prestamos_respaldos` y 1 de `prestamos_socio`.
 No está en la publicación realtime: el socio ve los datos al entrar o recargar.
 
 ## Tabla `public.prestamos_respaldos` (RLS activa) — migración 0002
@@ -34,7 +34,7 @@ Verificado el 2026-11-29: el trigger guarda una copia en cada guardado.
 ## Otros objetos
 - Realtime: `prestamos_datos` está en la publicación `supabase_realtime`.
 - Funciones y triggers: `guardar_respaldo` / `trg_respaldo` (0002) y `sync_socio` / `trg_socio` / `reducir_para_socio` (0004). Cron, Storage: ninguno. Extensiones: pg_stat_statements, uuid-ossp, pgcrypto, supabase_vault.
-- Auth: 3 usuarios: 2 cuentas completas y 1 de solo lectura (socio; creada el 2026-12-04, confirmación no verificada); correo + contraseña. Advisor: protección contra contraseñas filtradas desactivada. Sin verificar: registro abierto, SMTP, URLs de redirección.
+- Auth: 3 usuarios: 2 cuentas completas y 1 de solo lectura (socio; creada el 2026-12-04, confirmación no verificada); correo + contraseña. Advisor de seguridad (2026-12-05): único aviso, protección contra contraseñas filtradas desactivada. Sin verificar: registro abierto, SMTP, URLs de redirección.
 
 ## Formato del JSON (`json`)
 ```
@@ -60,8 +60,8 @@ Verificado el 2026-11-29: el trigger guarda una copia en cada guardado.
 ```
 Los ids son cadenas aleatorias (`Math.random().toString(36)`).
 
-## Propuesta pendiente (NO aplicada)
-`supabase/migrations/0005_search_path_vacio.sql`: deja `search_path` vacío en `reducir_para_socio` y `sync_socio` (más seguro en funciones security definer). Aplicar solo con autorización; después guardar un cambio en la app y comprobar que `prestamos_socio` sube de versión.
+## Migración 0005 (aplicada el 2026-12-05)
+`supabase/migrations/0005_search_path_vacio.sql`: `search_path` vacío en `reducir_para_socio` y `sync_socio`. Verificado: `proconfig` quedó `search_path=""` en ambas y una actualización de prueba (con rollback) dejó `prestamos_socio` al día (versión 136, 31 clientes, 1 préstamo).
 
 ## Riesgos de este diseño
 - Cada guardado reescribe todo el JSON (comprobantes incluidos) y el evento realtime lo reenvía completo.
