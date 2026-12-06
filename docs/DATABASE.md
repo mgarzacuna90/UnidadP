@@ -34,7 +34,7 @@ Verificado el 2026-11-29: el trigger guarda una copia en cada guardado.
 ## Otros objetos
 - Realtime: `prestamos_datos` está en la publicación `supabase_realtime`.
 - Funciones y triggers: `guardar_respaldo` / `trg_respaldo` (0002) y `sync_socio` / `trg_socio` / `reducir_para_socio` (0004). Cron, Storage: ninguno. Extensiones: pg_stat_statements, uuid-ossp, pgcrypto, supabase_vault.
-- Auth: 3 usuarios: 2 cuentas completas y 1 de solo lectura (socio; creada el 2026-12-04, confirmación no verificada); correo + contraseña. Advisor de seguridad (2026-12-05): único aviso, protección contra contraseñas filtradas desactivada. Sin verificar: registro abierto, SMTP, URLs de redirección.
+- Auth: 3 usuarios: 2 cuentas completas y 1 de solo lectura (socio; creada el 2026-12-04); correo + contraseña. Verificado el 2026-12-05: las 3 cuentas están confirmadas y no hay usuarios anónimos. Panel de Auth (revisado por el usuario el 2026-12-05): registro abierto APAGADO; Site URL `https://mgarzacuna90.github.io/UnidadP` (antes tenía localhost). Advisor de seguridad (2026-12-05): único aviso, protección contra contraseñas filtradas desactivada: requiere plan Pro de Supabase, riesgo aceptado (solo 3 cuentas; usar contraseñas largas y únicas). SMTP: se deja el predeterminado; no se usan correos de recuperación (si alguien olvida su contraseña, se cambia desde Authentication → Users).
 
 ## Formato del JSON (`json`)
 ```

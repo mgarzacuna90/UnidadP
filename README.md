@@ -38,4 +38,4 @@ Las funciones siguen siendo globales a propósito: los `onclick="..."` del HTML 
 `config.js` define `window.SB_URL` y `window.SB_KEY` (clave anon). Cualquier otra clave (service_role) NUNCA debe ir en el repositorio.
 
 ## Despliegue
-Sitio estático publicado desde GitHub (probablemente GitHub Pages; confirmar y documentar aquí). Para actualizar: subir los archivos al repositorio y recargar con Ctrl+F5.
+Sitio estático publicado en GitHub Pages: `https://mgarzacuna90.github.io/UnidadP` (es también el Site URL configurado en Supabase Auth). Para actualizar: subir los archivos al repositorio y recargar con Ctrl+F5.
