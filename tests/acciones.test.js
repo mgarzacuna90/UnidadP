@@ -7,7 +7,7 @@ const { crearMotor } = require('./cargar.js');
 const prest = JSON.parse(fs.readFileSync(path.join(__dirname, 'datos_demo.json'), 'utf8'));
 const cids = [...new Set(prest.map(l => l.cid))];
 let ok = 0, fallos = 0;
-async function prueba(nombre, fn) { try { await fn(); ok++; console.log('  ok   ' + nombre); } catch (e) { fallos++; console.log('  FALLA ' + nombre + '\n         ' + String(e.message).split('\n')[0]); } }
+async function prueba(nombre, fn) { try { await fn(); ok++; console.log('  ok   ' + nombre); } catch (e) { fallos++; console.log('  FALLA ' + nombre + '\n         ' + String(e.message).split('\n').slice(0,6).join(' | ')); } }
 
 function nuevo(real, modalReal) {
   const est = { fondo: 100000, banks: [{ id: 'b1', banco: 'B', titular: 'T', cuenta: '1' }],
@@ -15,7 +15,7 @@ function nuevo(real, modalReal) {
     loans: prest.map(l => Object.assign({ hist: [] }, l, { pagos: l.pagos.map(p => Object.assign({ img: null }, p)) })),
     ancla: '2026-11-04', env: {}, log: [], seed1: true, seed2: true, seed3: true, seed4: true, seed5: true };
   const m = crearMotor(est);
-  m.run("S.sim='2026-11-29'");
+  m.run("setHoy('2026-11-29')");
   m.dom = {}; m.back = 0; m.visibles = []; m.modales = [];
   m.ctx = { saves2: [], alerts: [], toasts: [], modals: [], gos: [], qaPush: 0, qaClose: 0, renders: 0, saves: 0, cierres: 0 };
   const c = m.ctx;
@@ -49,7 +49,7 @@ await prueba('sin monto: avisa y no registra nada', async () => {
   await m.run(`abono('${l.id}')`);
   assert.deepStrictEqual(m.ctx.alerts, ['Escribe el monto']); assert.strictEqual(S(m, 'S.loans[4].pagos.length'), 0); assert.strictEqual(S(m, 'S.log.length'), 0); });
 await prueba('error al procesar el comprobante: modal de error y nada se registra', async () => {
-  const m = nuevo(), l = S(m, 'S.loans[4]'); campos(m, { '#pm': { value: '10' }, '#pi': { files: [{}] } });
+  const m = nuevo(), l = S(m, 'S.loans[4]'); campos(m, { '#pm': { value: '10' }, '#pf': { value: '2026-11-29' }, '#pi': { files: [{}] } });
   m.run("prep=async function(f){return{err:'Archivo muy grande'}}");
   await m.run(`abono('${l.id}')`);
   assert.ok(/No se guardó el abono/.test(m.ctx.modals[0]) && /Archivo muy grande/.test(m.ctx.modals[0])); assert.strictEqual(S(m, 'S.loans[4].pagos.length'), 0); assert.strictEqual(S(m, 'S.log.length'), 0); });
@@ -117,17 +117,22 @@ await prueba('render ordena préstamos y cobros antes de dibujar, en ese orden',
   const m = nuevo(true); m.window.__o = []; m.run("ordL=function(){__o.push('ordL')};ordC=function(){__o.push('ordC')}"); m.run("V='home'"); m.run('render()');
   assert.deepStrictEqual(m.window.__o, ['ordL', 'ordC']); });
 await prueba('render de Inicio: pinta la barra y la pantalla de inicio y marca "home"', async () => {
-  const m = nuevo(true); m.run("V='home'"); m.run('render()'); const esperado = m.run('simbar()+home()');
+  const m = nuevo(true); m.run("V='home'"); m.run('render()'); const esperado = m.run('home()');
   assert.strictEqual(m.els['#app'].innerHTML, esperado); assert.ok(m.els['#n-home'].ops.includes('toggle on true')); assert.ok(m.els['#n-cfg'].ops.includes('toggle on false')); });
 await prueba('render de Configuración: pinta cfg() y marca "cfg"', async () => {
   const m = nuevo(true); m.run("V='cfg'"); m.run('render()');
-  assert.strictEqual(m.els['#app'].innerHTML, m.run('simbar()+cfg()')); assert.ok(m.els['#n-cfg'].ops.includes('toggle on true')); });
+  assert.strictEqual(m.els['#app'].innerHTML, m.run('cfg()')); assert.ok(m.els['#n-cfg'].ops.includes('toggle on true')); });
 await prueba('render del historial global: el menú queda en Configuración, no en Préstamos', async () => {
   const m = nuevo(true); m.run("V='loan:hlog'"); m.run('render()');
-  assert.strictEqual(m.els['#app'].innerHTML, m.run('simbar()+hlogV()')); assert.strictEqual(m.els['#n-loans'].ops.pop(), 'remove on'); assert.strictEqual(m.els['#n-cfg'].ops.pop(), 'add on'); });
+  assert.strictEqual(m.els['#app'].innerHTML, m.run('hlogV()')); assert.strictEqual(m.els['#n-loans'].ops.pop(), 'remove on'); assert.strictEqual(m.els['#n-cfg'].ops.pop(), 'add on'); });
 await prueba('render del detalle de un préstamo: marca "Préstamos"', async () => {
   const m = nuevo(true), id = S(m, 'S.loans[4].id'); m.run("V='loan:" + id + "'"); m.run('render()');
   assert.ok(/Registrar abono/.test(m.els['#app'].innerHTML)); assert.ok(m.els['#n-loans'].ops.includes('toggle on true')); });
+
+console.log('calendario');
+await prueba('calendario: avisa que no está confirmado desde 2028, no en 2026 ni 2027', async () => {
+  const m = nuevo(true);
+  for (const [f, esperado] of [['2026-12-01', false], ['2027-06-01', false], ['2028-01-01', true]]) { m.run(`CALM='${f}'`); assert.strictEqual(/Calendario no confirmado/.test(m.run('calV()')), esperado, f); } });
 
 console.log('reestructura (doRe)');
 const rcampos = (m, mo, t, f, n) => campos(m, { '#rm': { value: mo }, '#rt': { value: t }, '#rf': { value: f }, '#rn': { value: n || '' } });
@@ -195,7 +200,7 @@ await prueba('CSV: una fila por préstamo con capital, interés y adeudo', async
   assert.strictEqual(filas[0], 'Cliente,Monto,Tasa,Inicio,Capital pendiente,Interes pendiente,Debe'); assert.strictEqual(filas.length, 20);
   assert.strictEqual(filas[1], '"Cliente 1","1000","7","2026-11-26","1000","0","1000"'); });
 await prueba('respaldo: descarga un JSON completo con la fecha de hoy, sin la fecha simulada', async () => {
-  const m = nuevo(); m.run("S.sim='2027-01-01'"); m.run('respaldoJson()'); const [n, d, t] = m.ctx.saves2[0];
+  const m = nuevo(); m.run("setHoy('2027-01-01')"); m.run('respaldoJson()'); const [n, d, t] = m.ctx.saves2[0];
   assert.ok(/^respaldo-prestamos-\d{4}-\d{2}-\d{2}\.json$/.test(n)); assert.strictEqual(t, 'application/json');
   const j = JSON.parse(d); assert.strictEqual(j.loans.length, 19); assert.strictEqual(j.clientes.length, S(m, 'S.clientes.length')); assert.strictEqual(j.fondo, 100000); assert.strictEqual(j.sim, undefined);
   assert.deepStrictEqual(j.loans[4].pagos.length, S(m, 'S.loans[4].pagos.length')); });
@@ -204,12 +209,12 @@ console.log('restaurar respaldo (JSON)');
 const archivo = txt => ({ files: [{ text: async () => txt }], value: 'x' });
 const exportado = m => { m.run('respaldoJson()'); const d = m.ctx.saves2.pop()[1]; return JSON.parse(d); };
 await prueba('respaldo válido: pide confirmar, descarga copia de lo actual y reemplaza todo', async () => {
-  const m = nuevo(), b = exportado(m), antes = S(m, 'S.loans.length'); b.loans = b.loans.slice(0, 3); b.fondo = 5000; m.run("S.sim='2027-01-01'");
+  const m = nuevo(), b = exportado(m), antes = S(m, 'S.loans.length'); b.loans = b.loans.slice(0, 3); b.fondo = 5000; m.run("setHoy('2027-01-01')");
   const inp = archivo(JSON.stringify(b)); await m.window.restaurarJson(inp);
   assert.strictEqual(inp.value, ''); assert.ok(/¿Restaurar este respaldo\?/.test(m.ctx.modals[0]) && m.ctx.modals[0].includes('3 préstamos')); assert.strictEqual(S(m, 'S.loans.length'), antes);
   m.run('doRestaurar()');
   assert.strictEqual(m.ctx.saves2.length, 1); assert.strictEqual(JSON.parse(m.ctx.saves2[0][1]).loans.length, antes);
-  assert.strictEqual(S(m, 'S.loans.length'), 3); assert.strictEqual(S(m, 'S.fondo'), 5000); assert.strictEqual(S(m, 'S.sim'), '2027-01-01'); assert.strictEqual(S(m, 'S.ancla'), '2026-11-04');
+  assert.strictEqual(S(m, 'S.loans.length'), 3); assert.strictEqual(S(m, 'S.fondo'), 5000); assert.strictEqual(m.run('S.sim===undefined'), true); assert.strictEqual(S(m, 'S.ancla'), '2026-11-04');
   assert.ok(/^Se restauró un respaldo \(\d+ clientes, 3 préstamos\)$/.test(S(m, 'S.log[0].txt'))); assert.deepStrictEqual(m.ctx.toasts, ['Respaldo restaurado']); assert.ok(m.ctx.renders >= 1); });
 await prueba('si no se confirma, no cambia nada ni se descarga nada', async () => {
   const m = nuevo(), b = exportado(m); b.loans = []; await m.window.restaurarJson(archivo(JSON.stringify(b)));

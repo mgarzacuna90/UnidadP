@@ -5,6 +5,8 @@ function cats(from,n){const a0=P(S.ancla||iso(today())),k0=Math.floor((from-a0)/
 const TASA=7;
 const CAT_EXC={'2027-05-05':'2027-05-04','2027-06-02':'2027-05-28','2027-12-01':'2027-11-26'};
 // excepciones al calendario de pago (catorcena normal -> fecha real de depósito). Fuente: calendario 2027 del Departamento de Jubilados, Sección 11 del STPRM
+const CAT_EXC_HASTA=2027;
+// último año con excepciones de depósito cargadas en CAT_EXC; después de ese año el calendario puede diferir (ver aviso en la vista del calendario). Al cargar un año nuevo, súbelo aquí.
 const MULTA=20;
 // multa por día de atraso, por préstamo (desde el día siguiente a la catorcena con interés sin pagar)
 const TR=l=>l.tr||[{f:l.fecha,m:l.monto,t:l.tasa||TASA}];

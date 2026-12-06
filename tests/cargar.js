@@ -30,8 +30,10 @@ function crearMotor(estado, opciones) {
   g.__VER = 1;
   const raiz = opciones.raiz || process.env.RAIZ || path.join(__dirname, '..');
   const lista = JSON.parse(/const _parts=(\[[^\]]*\])/.exec(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8').replace(/'/g, '"'))[1]);
+  // Reloj de pruebas: today() puede fijarse con setHoy('YYYY-MM-DD') (solo en pruebas; el código real no cambia).
+  const HOY0 = "const today=()=>{const d=new Date();d.setHours(12,0,0,0);return d};", HOY1 = "let __h=null;const setHoy=v=>{__h=v};const today=()=>{if(__h)return P(__h);const d=new Date();d.setHours(12,0,0,0);return d};";
   for (const a of lista) {
-    try { vm.runInContext(fs.readFileSync(path.join(raiz, a), 'utf8'), ctx, { filename: a }); }
+    try { vm.runInContext(fs.readFileSync(path.join(raiz, a), 'utf8').replace(HOY0, HOY1), ctx, { filename: a }); }
     catch (e) { console.error('Aviso al cargar ' + a + ': ' + e.message); }
   }
   // Ejecuta código dentro del contexto (para leer let/const como S)

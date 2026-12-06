@@ -6,7 +6,7 @@ App web (HTML + JavaScript, sin build) para llevar préstamos personales con cob
 - Backend: Supabase (Auth + Postgres + Realtime). Proyecto Supabase: `UnidadP` (región us-east-1).
 - Datos: una sola fila JSON en la tabla `prestamos_datos` (ver `docs/DATABASE.md`).
 - Acceso: solo 2 cuentas autorizadas por RLS. No hay registro de usuarios en la app.
-- Sin package.json ni proceso de build. Pruebas del motor de intereses con Node (sin dependencias): `node tests/catorcenas.test.js`, `node tests/multa.test.js`, `node tests/primer_cargo.test.js`, `node tests/socio.test.js` y `node tests/abonos_capital.test.js` y `node tests/reestructura.test.js`.
+- Sin package.json ni proceso de build. Pruebas del motor de intereses con Node (sin dependencias): `node tests/catorcenas.test.js`, `node tests/multa.test.js`, `node tests/primer_cargo.test.js`, `node tests/socio.test.js` y `node tests/abonos_capital.test.js`, `node tests/reestructura.test.js` y `node tests/acciones.test.js` (usa datos de ejemplo inventados en `tests/datos_demo.json`).
 
 ## Estructura
 ```
@@ -31,6 +31,7 @@ Las funciones siguen siendo globales a propósito: los `onclick="..."` del HTML 
 - `docs/FEATURES_AND_ISSUES.md`: funcionalidades, pendientes, riesgos, decisiones.
 - `supabase/migrations/0003_permisos.sql`: permisos mínimos por rol (aplicada el 2026-12-01).
 - `supabase/migrations/0004_acceso_socio.sql`: acceso de solo lectura para un socio (aplicada el 2026-12-04).
+- `supabase/migrations/0005_search_path_vacio.sql`: PROPUESTA opcional de seguridad, NO aplicada (requiere autorización).
 - `0001_baseline.sql` y `0002_respaldo_versiones.sql` (esta aplicada el 2026-11-29) no están en el repositorio.
 
 ## Configuración

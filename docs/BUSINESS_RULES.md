@@ -4,7 +4,7 @@ Todo esto vive en `js/motor/` (sin pantalla) y `js/acciones/`. Si cambias una re
 
 ## Calendario de catorcenas
 - Hay una fecha ancla (`S.ancla`, hoy `2026-11-04`) y cada catorcena cae **14 días** después de la anterior.
-- Excepciones de fecha de depósito (`CAT_EXC` en `js/motor/catorcenas.js`): 2027-05-05 → 05-04, 2027-06-02 → 05-28 y 2027-12-01 → 11-26. Fuente anotada en el código: calendario 2027 del Departamento de Jubilados, Sección 11 del STPRM. **Después de 2027 no hay excepciones cargadas.**
+- Excepciones de fecha de depósito (`CAT_EXC` en `js/motor/catorcenas.js`): 2027-05-05 → 05-04, 2027-06-02 → 05-28 y 2027-12-01 → 11-26. Fuente anotada en el código: calendario 2027 del Departamento de Jubilados, Sección 11 del STPRM. **Después de 2027 no hay excepciones cargadas**: `CAT_EXC_HASTA` marca el último año cargado y la vista del calendario muestra el aviso «Calendario no confirmado» para años posteriores.
 - Funciones: `cats(desde, n)` da las próximas n catorcenas; `isCat`, `catPrev` y `catNorm` ayudan a ubicar una fecha.
 
 ## Interés

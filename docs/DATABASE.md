@@ -1,6 +1,6 @@
 # Base de datos (Supabase, proyecto UnidadP, región us-east-1)
 
-Versión: V14 (2026-12-04). Cambios sobre V12: nueva tabla `prestamos_socio` con su política, función y trigger (migración 0004, aplicada el 2026-12-04 y verificada con una consulta: 1 fila). Estado de la BD verificado el 2026-12-04 solo en lo que se indica abajo.
+Versión: V15 (2026-12-05; sin cambios en la BD, solo se anota la propuesta 0005). Versión V14 (2026-12-04). Cambios sobre V12: nueva tabla `prestamos_socio` con su política, función y trigger (migración 0004, aplicada el 2026-12-04 y verificada con una consulta: 1 fila). Estado de la BD verificado el 2026-12-04 solo en lo que se indica abajo.
 
 Verificado en la BD real el 2026-11-28. El esquema base se creó a mano (`supabase/migrations/0001_baseline.sql` es una reconstrucción, NO aplicada). Migraciones aplicadas: `0002_respaldo_versiones` (2026-11-29), `0003_permisos` (2026-12-01) y `0004_acceso_socio` (2026-12-04).
 
@@ -59,6 +59,9 @@ Verificado el 2026-11-29: el trigger guarda una copia en cada guardado.
 }
 ```
 Los ids son cadenas aleatorias (`Math.random().toString(36)`).
+
+## Propuesta pendiente (NO aplicada)
+`supabase/migrations/0005_search_path_vacio.sql`: deja `search_path` vacío en `reducir_para_socio` y `sync_socio` (más seguro en funciones security definer). Aplicar solo con autorización; después guardar un cambio en la app y comprobar que `prestamos_socio` sube de versión.
 
 ## Riesgos de este diseño
 - Cada guardado reescribe todo el JSON (comprobantes incluidos) y el evento realtime lo reenvía completo.
