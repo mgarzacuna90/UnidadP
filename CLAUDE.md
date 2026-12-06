@@ -11,7 +11,7 @@ Léelo completo antes de tocar código. Describe cómo trabajar en **UnidadP** (
 1. Lee `README.md` y `docs/ARCHITECTURE.md` (estructura y orden de carga).
 2. Corre las pruebas **antes** de cambiar nada y apunta cuántas pasan:
    `node tests/catorcenas.test.js`, `node tests/multa.test.js`, `node tests/primer_cargo.test.js`, `node tests/socio.test.js`, `node tests/abonos_capital.test.js`
-   Resultado base: 7, 23, 10, 8 y 10 pruebas, 0 fallas.
+   Más `node tests/reestructura.test.js`. Resultado base: 7, 23, 10, 8, 10 y 17 pruebas, 0 fallas.
 3. Después de **cada** cambio, vuelve a correrlas. Si algo falla, deshaz el último cambio.
 
 ## Reglas de código
@@ -30,6 +30,7 @@ Léelo completo antes de tocar código. Describe cómo trabajar en **UnidadP** (
 - El repositorio puede ser público. No escribas en él teléfonos, correos personales ni nombres de clientes.
 
 ## Al terminar un cambio
+- Cambia `VERSION_APP` en `index.html` (cualquier texto nuevo, por ejemplo la fecha) para que los teléfonos descarguen los archivos nuevos.
 - Pruebas en verde.
 - Documentación actualizada si cambió una regla, una tabla o la estructura.
 - Dile a la dueña, en 3-5 líneas, qué cambió y cómo comprobarlo en la app.

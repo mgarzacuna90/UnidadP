@@ -46,12 +46,16 @@ Si el cliente ya tiene un préstamo vigente, el préstamo nuevo se registra como
 2. Se crea un préstamo nuevo por **lo que debía + el efectivo nuevo**, con la tasa que se indique.
 3. Lo que debía más lo nuevo debe quedar en bloques de $1,000 y no pasar de $5,000.
 4. Ambos préstamos quedan enlazados (`rs0` en el anterior, `prev` y `rs` en el nuevo) y con una nota en su historial.
-5. Un préstamo reestructurado ya no se edita por monto, interés o fecha: se vuelve a reestructurar.
+5. Un préstamo ligado a una reestructura (`rs`, `rs0` o con más de un tramo) **no se puede editar** (`lockL`): se vuelve a reestructurar. Si fue un error, se elimina el préstamo nuevo.
+6. El abono con que se liquidó el préstamo anterior lleva la marca `auto`; no se puede eliminar a mano.
+7. Eliminar el préstamo **nuevo** reabre el anterior (quita `rs0` y ese abono). Eliminar el **anterior** deja al nuevo sin `prev`. Un préstamo en medio de una cadena (con `rs0` y `prev`) no se elimina hasta quitar el más nuevo. Todo se anota en el historial del préstamo y en el global.
 
 ## Abonos y comprobantes
 - Un abono lleva fecha, monto y, opcionalmente, un comprobante (imagen o PDF).
 - La parte del abono que baja **capital** debe ser de **$500 o múltiplos de $500**. Al registrar un abono (formulario del préstamo o abono rápido), si la parte que baja capital no es múltiplo de $500, la app **avisa** con el monto que bajaría y sugiere cantidades cercanas. El aviso **no bloquea**: se puede “Corregir” o “Registrar de todos modos”. No avisa si el abono solo paga interés/multa ni si liquida el capital. Aun así, el redondeo del interés a $500 sigue como seguro. Lógica en `capAbono` y `avisoCap` (`js/motor/intereses.js`); ventana en `avisoAbono` (`js/acciones/abonos.js`).
-- Las imágenes se reducen antes de guardarse; los PDF de más de 1.5 MB se rechazan. Si el guardado falla, se reintenta con una imagen más pequeña.
+- Las imágenes se reducen antes de guardarse (si aun así pasan de ~300 KB, `TOPE_IMG`, se reducen más y, si siguen grandes, se rechazan); los PDF de más de 300 KB se rechazan. El guardado en la nube es en segundo plano: si falla, aparece el aviso naranja y se reintenta solo.
+- El abono exige fecha en el formulario del préstamo y en el abono rápido.
+- Eliminar un préstamo, un abono o un cliente se anota en el historial global (antes solo se anotaban las altas).
 - Eliminar un abono recalcula todos los saldos.
 
 ## Proyección y corte

@@ -6,7 +6,7 @@ App web (HTML + JavaScript, sin build) para llevar préstamos personales con cob
 - Backend: Supabase (Auth + Postgres + Realtime). Proyecto Supabase: `UnidadP` (región us-east-1).
 - Datos: una sola fila JSON en la tabla `prestamos_datos` (ver `docs/DATABASE.md`).
 - Acceso: solo 2 cuentas autorizadas por RLS. No hay registro de usuarios en la app.
-- Sin package.json ni proceso de build. Pruebas del motor de intereses con Node (sin dependencias): `node tests/catorcenas.test.js`, `node tests/multa.test.js`, `node tests/primer_cargo.test.js`, `node tests/socio.test.js` y `node tests/abonos_capital.test.js`.
+- Sin package.json ni proceso de build. Pruebas del motor de intereses con Node (sin dependencias): `node tests/catorcenas.test.js`, `node tests/multa.test.js`, `node tests/primer_cargo.test.js`, `node tests/socio.test.js` y `node tests/abonos_capital.test.js` y `node tests/reestructura.test.js`.
 
 ## Estructura
 ```

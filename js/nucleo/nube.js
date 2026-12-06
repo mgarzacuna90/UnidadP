@@ -2,7 +2,7 @@
 let VER=window.__VER||0,_tm=null,_busy=false,_again=false,_fallos=0,SAVE_MS=700,REINT_MS=2000,BASE=null;
 // ---- Guardado en la nube: una fila JSON con bloqueo optimista por versión ----
 // BASE = último estado que sabemos que está en el servidor (sirve para fusionar cambios de 2 usuarios).
-const snap=o=>{const j=JSON.parse(JSON.stringify(o));delete j.sim;return j};
+const snap=o=>{return JSON.parse(JSON.stringify(o))};
 const canon=x=>x===undefined?'~':JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,c)=>(a[c]=v[c],a),{}):v);
 const hayCambios=()=>canon(snap(S))!==canon(BASE);
 function aviso(t){let e=document.getElementById('sgbar');if(!t){if(e)e.remove();return}if(!e){e=document.createElement('div');e.id='sgbar';e.style.cssText='position:fixed;top:0;left:0;right:0;z-index:98;background:#b54708;color:#fff;padding:8px;font-size:13px;text-align:center';document.body.appendChild(e)}e.textContent=t}
@@ -16,7 +16,7 @@ async function enviar(){
   if(error)throw error;
   if(data&&data.length){VER=old+1;BASE=j;_fallos=0;aviso('')}
   else await integrar('Otro usuario hizo cambios; se combinaron con los tuyos.')
- }catch(e){_fallos++;aviso('No se pudo guardar ('+((e&&e.message)||'sin conexión')+'). Se reintenta solo; no cierres la app.');setTimeout(cloudSave,Math.min(30000,REINT_MS*_fallos))}
+ }catch(e){_fallos++;aviso('No se pudo guardar ('+((e&&e.message)||'sin conexión')+'). Se reintenta solo; no cierres la app.'+(_fallos>=3?' Si sigue igual, exporta un respaldo (Configuración) y quita el último comprobante subido.':''));setTimeout(cloudSave,Math.min(30000,REINT_MS*_fallos))}
  finally{_busy=false;if(_again){_again=false;cloudSave()}}
 }
 // Fusión de 3 vías: b = base sincronizada, l = local, s = servidor. Si ambos cambiaron lo mismo, gana el servidor (ctx.conf cuenta esos casos).
@@ -49,9 +49,9 @@ function mezclaId(B,L,S2,ctx){
 async function integrar(msg){
  const {data,error}=await window.sb.from('prestamos_datos').select('json,version').eq('id',1).single();
  if(error||!data)throw error||new Error('sin datos');
- const srv=snap(data.json);srv.ancla='2026-11-04';
+ const srv=snap(data.json);srv.ancla=ANCLA;
  const ctx={conf:0},nuevo=canon(snap(S))===canon(BASE)?srv:m3(BASE,snap(S),srv,ctx,'');
- S=nuevo;S.ancla='2026-11-04';VER=data.version;BASE=snap(srv);
+ S=nuevo;S.ancla=ANCLA;VER=data.version;BASE=snap(srv);
  render();
  if(ctx.conf)toast('Se combinaron los cambios, pero '+ctx.conf+' cambio(s) tuyo(s) no se pudieron aplicar (gana el otro usuario). Revísalos.');else if(msg)toast(msg);
  if(hayCambios())cloudSave();

@@ -37,14 +37,14 @@ No hay lista de pendientes confirmada por el usuario. Por definir en la próxima
 
 ## Problemas conocidos / riesgos
 1. (Resuelto) Código por parches en `app4.js`: se eliminaron las 26 definiciones muertas (paso 4a), se fundieron las capas apiladas (paso 4b) y los reemplazos de texto `wr()` pasaron a las plantillas (paso 4c) [C].
-2. `abono()` (detalle) no valida fecha vacía; `abonoQ()` sí [C].
+2. (Resuelto 2026-12-05) `abono()` ya valida la fecha vacía como `abonoQ()` [C].
 3. (Resuelto) Errores de guardado: banner y reintento automático; el estado local se conserva y se reenvía [C].
 4. (Resuelto) Conflicto de guardado: se fusiona por elementos; si ambos cambian el mismo dato gana el servidor y se avisa [C]. Limitación: no hay pantalla para revisar qué no se aplicó, solo el aviso.
 5. Comprobantes en base64 dentro del JSON: crecimiento y costo de cada guardado [C][BD].
 6. Respaldo: hay historial de 200 versiones en `prestamos_respaldos` (migración 0002). Hay exportación y restauración manual desde Configuración [C][BD].
 7. Migraciones 0002 y 0003 aplicadas (el esquema base no tiene migración); permisos mínimos aplicados. Pendiente en el panel de Supabase (no verificable por SQL): contraseñas filtradas sin protección, registro abierto, SMTP y URLs de redirección [BD][?].
 8. CDN sin verificación de integridad; SheetJS 0.18.5 antiguo (solo se usa para escribir) [C].
-9. Rastro de `claude.use('downloads')` (entorno de artefactos) [C].
+9. (Resuelto 2026-12-05) Se quitó `claude.use('downloads')`, `demoDel` y `delete j.sim` de `snap` [C].
 10b. Pruebas nuevas de V12: `multa.test.js` (23: multa, quitar multa, lista de cobros) y `catorcenas.test.js` (7: calendario con excepciones). Después de los cambios de V12 NO se corrieron las pruebas `motor.test.js`, `instantanea.js`, `guardado.test.js`, `pantallas.js` ni `acciones.test.js`: sus resultados esperados cambian (primer cargo, redondeo, textos, cobros). Hay que regenerar las fotos y revisar `motor.test.js` [?].
 10d. Discrepancia detectada el 2026-12-02: el ZIP `UnidadP-main` usaba `cobE` (en `msgText`) sin definirla y tenía la versión vieja de `cobRows`/`due` (solo la catorcena elegida, sin multa). Se escribieron `cobE` y `cobRows` según estas reglas y `multa.test.js`. Verificar que el repositorio de GitHub coincida con el código entregado [?].
 10e. Tras los cambios del 2026-12-02 solo se corrieron `multa.test.js` (23) y `catorcenas.test.js` (7), ambos sin fallas. `pantallas.json` (foto de la pantalla principal) ya no coincide y hay que regenerarla. `acciones.test.js` no corre con el ZIP (falta `datos_demo.json`). Sin pruebas de clics reales de Cargar abono ni de la tarjeta de Inicio [?].
@@ -62,3 +62,5 @@ No hay lista de pendientes confirmada por el usuario. Por definir en la próxima
 - Acceso completo limitado a 2 correos por RLS; el socio lee solo `prestamos_socio` (copia reducida mantenida por trigger) [BD].
 - Socio de solo lectura con tabla aparte y no con la misma tabla: el JSON completo (teléfonos, bancos, comprobantes) no debe quedar al alcance de su sesión (decidido el 2026-12-04) [BD].
 - Mensajes de cobro por WhatsApp (enlace/portapapeles), sin integración de API [C].
+
+11. (2026-12-05) Reestructura/edición/borrado, abono sin fecha, tope de comprobante, ancla única (`ANCLA`), caché por `VERSION_APP` y pruebas nuevas en `tests/reestructura.test.js` (17: chk aislado, reportes y acciones sin pantalla real). Siguen sin probarse los clics reales en un navegador. Propuesta `0005_search_path_vacio.sql` NO aplicada. Después de 2027 no hay excepciones de catorcenas cargadas [?].

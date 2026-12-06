@@ -8,5 +8,5 @@ function ordC(){S.clientes.sort((a,b)=>String(a.nombre).localeCompare(String(b.n
 const nrm=s=>String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g,'');
 function qFilter(){const q=nrm($('#qs').value.trim()).split(' ').filter(Boolean);document.querySelectorAll('#ql .row').forEach(r=>{const t=nrm(r.textContent);r.style.display=q.every(w=>t.includes(w))?'':'none'})}
 function delCli(id){const c=S.clientes.find(x=>x.id==id);if(!c)return;const v=S.loans.filter(l=>l.cid==id&&(P(l.fecha)>today()||st(l).debe>0));if(v.length)return modal(`<h3>No se puede quitar</h3><p class="mu">${esc(c.nombre)} tiene un préstamo vigente (debe ${M(v.reduce((a,l)=>a+st(l).debe,0))}). Primero tiene que liquidarse.</p>`);modal(`<h3>¿Quitar a ${esc(c.nombre)}?</h3><p class="mu">Se eliminará de la lista de clientes.</p><button class="r" style="padding:9px 14px" onclick="doDelCli('${id}')">Sí, quitar</button>`)}
-function doDelCli(id){S.clientes=S.clientes.filter(c=>c.id!=id);save();closeM();render()}
+function doDelCli(id){const c=S.clientes.find(x=>x.id==id);S.clientes=S.clientes.filter(x=>x.id!=id);if(c)lg('Cliente eliminado: '+c.nombre);else save();closeM();render()}
 function vig(cid){return S.loans.filter(l=>l.cid==cid&&(P(l.fecha)>today()||st(l).debe>0)).sort((a,b)=>a.fecha<b.fecha?1:-1)[0]}
