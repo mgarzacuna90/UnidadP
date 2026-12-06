@@ -13,7 +13,7 @@ const MAX_ADJUNTO = 15 * 1024 * 1024; // bytes; Gmail admite ~25 MB y Resend 40 
 function quitarComprobantes(j) {
   let n = 0;
   const copia = JSON.parse(JSON.stringify(j));
-  for (const l of (copia.loans || [])) for (const p of (l.pagos || [])) { if (p && p.img) { p.img = null; n++; } }
+  for (const l of (copia.loans || [])) for (const p of (l.pagos || [])) { if (p && typeof p.img === 'string' && p.img.startsWith('data:')) { p.img = null; n++; } }
   return { copia, n };
 }
 

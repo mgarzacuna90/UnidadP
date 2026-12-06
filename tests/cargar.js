@@ -22,6 +22,7 @@ function crearMotor(estado, opciones) {
   g.setTimeout = setTimeout; g.clearTimeout = clearTimeout; g.setInterval = () => 0;
   g.console = console; g.Date = Date; g.Math = Math; g.JSON = JSON;
   g.addEventListener = () => {}; g.scrollTo = () => {};
+  g.Blob = Blob; g.atob = atob; // para probar la subida de comprobantes
   g.toast = () => {};
   const canal = { on(ev, cfg, fn) { g.__rt = fn; return canal; }, subscribe() { return canal; } };
   g.sb = opciones.sb || { channel: () => canal, from: () => elemento(), auth: elemento() };

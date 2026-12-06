@@ -42,8 +42,11 @@ await prueba('abono válido: se agrega, se refresca, avisa y queda en el histori
 await prueba('abono con comprobante: el historial lo indica', async () => {
   const m = nuevo(), l = S(m, 'S.loans[4]'); campos(m, { '#pm': { value: '50' }, '#pf': { value: '2026-11-29' }, '#pi': { files: [{}] } });
   m.run("prep=async function(f){return{img:'data:image/jpeg;base64,AAAA'}}");
+  m.run("window.__subidos=[];sb.storage={from:()=>({upload:async(r)=>{__subidos.push(r);return{error:null}}})}");
   await m.run(`abono('${l.id}')`);
-  assert.strictEqual(S(m, 'S.log[0].txt'), 'Abono de $50.00 a Cliente 5 (con comprobante)'); assert.strictEqual(S(m, 'S.loans[4].pagos[0].img'), 'data:image/jpeg;base64,AAAA'); });
+  const pago = S(m, 'S.loans[4].pagos[0]');
+  assert.strictEqual(S(m, 'S.log[0].txt'), 'Abono de $50.00 a Cliente 5 (con comprobante)');
+  assert.strictEqual(pago.img, l.id + '/' + pago.id + '.jpg'); assert.deepStrictEqual(S(m, '__subidos'), [pago.img]); });
 await prueba('sin monto: avisa y no registra nada', async () => {
   const m = nuevo(), l = S(m, 'S.loans[4]'); campos(m, { '#pm': { value: '' } });
   await m.run(`abono('${l.id}')`);

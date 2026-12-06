@@ -9,13 +9,13 @@ Navegador ──► index.html (login + carga de scripts)
                  ├─ config.js        URL y clave anon de Supabase
                  ├─ css/estilos.css  estilos
                  └─ js/…             lógica (ver abajo)
-Supabase ──► Auth (2 cuentas) + tabla prestamos_datos (1 fila JSON) + Realtime
+Supabase ──► Auth (2 cuentas) + tabla prestamos_datos (1 fila JSON) + Realtime + Storage (bucket privado «comprobantes», migración 0007 aplicada el 2026-12-06)
 ```
 
 ## Estructura de archivos
 | Carpeta | Qué contiene |
 |---|---|
-| `js/nucleo/` | `utilidades` (`$`, `uid`, `M` moneda, `D` fecha, `iso`, `P`, `today`, `esc`), `nube` (guardado y fusión), `estado` (`S`), `router` (`go`, `render`), `modales` |
+| `js/nucleo/` | `utilidades` (`$`, `uid`, `M` moneda, `D` fecha, `iso`, `P`, `today`, `esc`), `nube` (guardado y fusión), `comprobantes` (subir, ver, bajar y borrar comprobantes en Storage), `estado` (`S`), `router` (`go`, `render`), `modales` |
 | `js/motor/` | `catorcenas` (calendario y 1a catorcena), `intereses` (interés, multa, atraso, proyección). **Sin DOM.** |
 | `js/vistas/` | Funciones que devuelven HTML de cada pantalla: `inicio`, `cobros`, `calendario`, `clientes`, `prestamos`, `configuracion` |
 | `js/acciones/` | Lo que se ejecuta al pulsar un botón: `abonos`, `prestamos` (crear/editar/eliminar/reestructurar), `multas`, `historial` |
@@ -28,7 +28,7 @@ Supabase ──► Auth (2 cuentas) + tabla prestamos_datos (1 fila JSON) + Real
 Se define en `_parts` dentro de `index.html`:
 
 1. `utilidades` → `motor/catorcenas` → `motor/intereses`: funciones puras, no dependen de nada más.
-2. `nube` → `estado`: `nube` declara la versión y `snap`; `estado` crea `S` y usa `snap`.
+2. `nube` → `comprobantes` → `estado`: `nube` declara la versión y `snap`; `comprobantes` solo usa `window.sb` al ejecutarse; `estado` crea `S` y usa `snap`.
 3. `router` → `modales`: navegación y ventanas. Aquí se registran los primeros listeners de `popstate`.
 4. `vistas/*`, luego `acciones/*`, luego `reportes/*`.
 5. `arranque.js`: dibuja la primera pantalla cuando todo ya existe.

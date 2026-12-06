@@ -6,12 +6,12 @@ App web (HTML + JavaScript, sin build) para llevar préstamos personales con cob
 - Backend: Supabase (Auth + Postgres + Realtime). Proyecto Supabase: `UnidadP` (región us-east-1).
 - Datos: una sola fila JSON en la tabla `prestamos_datos` (ver `docs/DATABASE.md`).
 - Acceso: solo 2 cuentas autorizadas por RLS. No hay registro de usuarios en la app.
-- Sin package.json ni proceso de build. Pruebas del motor de intereses con Node (sin dependencias): `node tests/catorcenas.test.js`, `node tests/multa.test.js`, `node tests/primer_cargo.test.js`, `node tests/socio.test.js` y `node tests/abonos_capital.test.js`, `node tests/reestructura.test.js` y `node tests/acciones.test.js` (usa datos de ejemplo inventados en `tests/datos_demo.json`).
+- Sin package.json ni proceso de build. Pruebas del motor de intereses con Node (sin dependencias): `node tests/catorcenas.test.js`, `node tests/multa.test.js`, `node tests/primer_cargo.test.js`, `node tests/socio.test.js` y `node tests/abonos_capital.test.js`, `node tests/reestructura.test.js`, `node tests/acciones.test.js` y `node tests/comprobantes.test.js` (usa datos de ejemplo inventados en `tests/datos_demo.json`).
 
 ## Estructura
 ```
 index.html, config.js, css/estilos.css
-js/nucleo/     utilidades, nube (Supabase), estado (S), router (go/render), modales
+js/nucleo/     utilidades, nube (Supabase), comprobantes (Storage), estado (S), router (go/render), modales
 js/motor/      catorcenas, intereses  (reglas puras, sin pantalla; las pruebas las cargan directo)
 js/vistas/     inicio, cobros, calendario, clientes, prestamos, configuracion  (arman el HTML)
 js/acciones/   abonos, prestamos (crear/editar/reestructurar), multas, historial
@@ -33,6 +33,7 @@ Las funciones siguen siendo globales a propósito: los `onclick="..."` del HTML 
 - `supabase/migrations/0003_permisos.sql`: permisos mínimos por rol (aplicada el 2026-12-01).
 - `supabase/migrations/0004_acceso_socio.sql`: acceso de solo lectura para un socio (aplicada el 2026-12-04).
 - `supabase/migrations/0005_search_path_vacio.sql`: `search_path` vacío en las funciones del socio (aplicada el 2026-12-05).
+- `supabase/migrations/0007_comprobantes_storage.sql`: bucket privado de comprobantes en Storage (aplicada el 2026-12-06).
 - `supabase/migrations/0006_respaldo_semanal.sql` + `supabase/functions/respaldo-semanal/`: respaldo semanal por correo sin comprobantes (aplicada y desplegada el 2026-12-06).
 - `0001_baseline.sql` y `0002_respaldo_versiones.sql` (esta aplicada el 2026-11-29) no están en el repositorio.
 
