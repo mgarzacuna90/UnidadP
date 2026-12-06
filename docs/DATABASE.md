@@ -33,7 +33,7 @@ Verificado el 2026-11-29: el trigger guarda una copia en cada guardado.
 
 ## Otros objetos
 - Realtime: `prestamos_datos` está en la publicación `supabase_realtime`.
-- Funciones y triggers: `guardar_respaldo` / `trg_respaldo` (0002) y `sync_socio` / `trg_socio` / `reducir_para_socio` (0004). Cron, Storage: ninguno. Extensiones: pg_stat_statements, uuid-ossp, pgcrypto, supabase_vault.
+- Funciones y triggers: `guardar_respaldo` / `trg_respaldo` (0002) y `sync_socio` / `trg_socio` / `reducir_para_socio` (0004). Cron: `respaldo-semanal` (0006). Edge Function: `bright-service` (visible como «respaldo-semanal»). Storage: ninguno. Extensiones: pg_stat_statements, uuid-ossp, pgcrypto, supabase_vault, pg_net, pg_cron.
 - Auth: 3 usuarios: 2 cuentas completas y 1 de solo lectura (socio; creada el 2026-12-04); correo + contraseña. Verificado el 2026-12-05: las 3 cuentas están confirmadas y no hay usuarios anónimos. Panel de Auth (revisado por el usuario el 2026-12-05): registro abierto APAGADO; Site URL `https://mgarzacuna90.github.io/UnidadP` (antes tenía localhost). Advisor de seguridad (2026-12-05): único aviso, protección contra contraseñas filtradas desactivada: requiere plan Pro de Supabase, riesgo aceptado (solo 3 cuentas; usar contraseñas largas y únicas). SMTP: se deja el predeterminado; no se usan correos de recuperación (si alguien olvida su contraseña, se cambia desde Authentication → Users).
 
 ## Formato del JSON (`json`)
@@ -62,6 +62,10 @@ Los ids son cadenas aleatorias (`Math.random().toString(36)`).
 
 ## Migración 0005 (aplicada el 2026-12-05)
 `supabase/migrations/0005_search_path_vacio.sql`: `search_path` vacío en `reducir_para_socio` y `sync_socio`. Verificado: `proconfig` quedó `search_path=""` en ambas y una actualización de prueba (con rollback) dejó `prestamos_socio` al día (versión 136, 31 clientes, 1 préstamo).
+
+## Respaldo semanal por correo (migración 0006 y Edge Function) — APLICADA el 2026-12-06
+`supabase/migrations/0006_respaldo_semanal.sql` activa `pg_net` y `pg_cron` y crea la tarea `respaldo-semanal` (domingos 14:00 UTC), que llama con `net.http_post` a la Edge Function `supabase/functions/respaldo-semanal/index.ts`. La función lee `prestamos_datos` con la `service_role` (inyectada por Supabase, no se guarda en el repo), quita `img` de los abonos y envía el JSON por Resend al Gmail de la dueña (adjunto `respaldo-prestamos-sin-comprobantes-AAAA-MM-DD.json`; si pasa de 15 MB se manda el aviso sin adjunto). En el panel la función se ve como «respaldo-semanal» pero su ruta real es `/functions/v1/bright-service` (así la nombró Supabase al crearla desde el editor). Se despliega con «Verify JWT» apagado y se protege con la cabecera `x-respaldo-key`, cuya clave está en el Vault (`respaldo_key`) y en el secreto `RESPALDO_KEY`. Secretos de la función: `RESPALDO_KEY`, `RESEND_API_KEY`, `RESPALDO_TO`, `RESPALDO_FROM`. No cambia tablas ni RLS. Aplicada con autorización de la dueña: extensiones `pg_net` y `pg_cron` activas y tarea `respaldo-semanal` (jobid 1, `0 14 * * 0`, activa) verificada. Deshacer: `select cron.unschedule('respaldo-semanal');`. Probada el 2026-12-06 con Supabase y Resend reales: respondió 200 y el correo llegó a Gmail. Falta ver el primer envío automático del cron (domingo 2026-12-13).
+Aviso: el archivo del correo es válido para «Restaurar respaldo» pero NO trae comprobantes: restaurarlo los borraría de los abonos. Contiene datos personales.
 
 ## Riesgos de este diseño
 - Cada guardado reescribe todo el JSON (comprobantes incluidos) y el evento realtime lo reenvía completo.

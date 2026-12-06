@@ -19,7 +19,7 @@ js/reportes/   mensajes, pdf, excel, respaldo
 js/arranque.js dibuja la primera pantalla (siempre al final)
 tests/         pruebas con Node (+ cargar.js, ayuda.js)
 supabase/migrations/   scripts SQL
-supabase/functions/    Edge Functions (respaldo-semanal; propuesta)
+supabase/functions/    Edge Functions (respaldo-semanal)
 ```
 **Orden de carga:** la lista `_parts` de `index.html` es la única fuente de verdad (las pruebas la leen de ahí). Si agregas un archivo, agrégalo ahí; `utilidades` y `motor` van primero y `arranque.js` al final.
 Las funciones siguen siendo globales a propósito: los `onclick="..."` del HTML las llaman por nombre.
@@ -33,7 +33,7 @@ Las funciones siguen siendo globales a propósito: los `onclick="..."` del HTML 
 - `supabase/migrations/0003_permisos.sql`: permisos mínimos por rol (aplicada el 2026-12-01).
 - `supabase/migrations/0004_acceso_socio.sql`: acceso de solo lectura para un socio (aplicada el 2026-12-04).
 - `supabase/migrations/0005_search_path_vacio.sql`: `search_path` vacío en las funciones del socio (aplicada el 2026-12-05).
-- `supabase/migrations/0006_respaldo_semanal.sql` + `supabase/functions/respaldo-semanal/`: respaldo semanal por correo sin comprobantes (PROPUESTA, no aplicada ni desplegada).
+- `supabase/migrations/0006_respaldo_semanal.sql` + `supabase/functions/respaldo-semanal/`: respaldo semanal por correo sin comprobantes (aplicada y desplegada el 2026-12-06).
 - `0001_baseline.sql` y `0002_respaldo_versiones.sql` (esta aplicada el 2026-11-29) no están en el repositorio.
 
 ## Configuración
