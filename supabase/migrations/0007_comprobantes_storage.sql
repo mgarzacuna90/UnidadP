@@ -2,7 +2,7 @@
 -- Comprobantes de abonos en Supabase Storage: bucket PRIVADO «comprobantes». En el JSON de prestamos_datos solo queda la ruta (pagos[].img = 'idPrestamo/idAbono.jpg').
 -- Si se vuelve a aplicar (otro proyecto): sustituir <CORREO_1> y <CORREO_2> por los 2 correos de las cuentas completas (NO los escribas en el repo).
 -- El socio NO tiene política aquí: no puede ver comprobantes (igual que hoy).
--- Después: subir el index.html y los js nuevos (VERSION_APP 2026-12-06) y volver a desplegar la Edge Function «respaldo-semanal» (conserva las rutas y quita solo los base64).
+-- Después: subir el index.html y los js nuevos (VERSION_APP 2026-12-06). La Edge Function «respaldo-semanal» ya se desplegó el 2026-12-06 (conserva las rutas y quita solo los base64).
 
 -- 1) Bucket privado: máx. 1 MB por archivo (la app ya reduce a ~300 KB) y solo imágenes o PDF.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

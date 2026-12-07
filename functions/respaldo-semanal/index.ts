@@ -1,5 +1,5 @@
 // Edge Function «respaldo-semanal» (Supabase, Deno). Desplegada en Supabase con la ruta /functions/v1/bright-service.
-// Lee la fila de prestamos_datos, quita los comprobantes (img) y manda el JSON por correo con Resend.
+// Lee la fila de prestamos_datos, quita solo los comprobantes viejos en base64 (conserva las rutas de Storage) y manda el JSON por correo con Resend.
 // Secretos (Supabase → Edge Functions → Secrets; NUNCA en el repositorio):
 //   RESEND_API_KEY  clave de Resend (mejor una exclusiva para este proyecto)
 //   RESPALDO_TO     correo de destino (Gmail)
@@ -59,8 +59,8 @@ async function atender(req) {
     subject: 'Respaldo semanal UnidadP ' + hoy + (grande ? ' (SIN ADJUNTO: muy grande)' : ''),
     text: resumen + '\n\n' +
       (grande ? 'El archivo pasó de 15 MB y no se adjuntó. Haz un respaldo manual desde Configuración.\n\n' : '') +
-      'Este archivo NO incluye los comprobantes (imágenes/PDF). Si lo usas en «Restaurar respaldo», los comprobantes actuales se perderían: ' +
-      'antes de restaurar, descarga un respaldo completo desde Configuración. Contiene datos personales: no lo reenvíes.',
+      'Este archivo guarda solo la ruta de cada comprobante: las imágenes/PDF están en Supabase Storage (bucket «comprobantes») y no van en el correo. ' +
+      'Sirve para «Restaurar respaldo» sin perder los vínculos, siempre que los archivos sigan en Storage. Contiene datos personales: no lo reenvíes.',
   };
   if (!grande) cuerpo.attachments = [{ filename: 'respaldo-prestamos-sin-comprobantes-' + hoy + '.json', content: aBase64(texto) }];
 
