@@ -1,5 +1,5 @@
-// Edge Function «respaldo-semanal» (Supabase, Deno). PROPUESTA: aún no desplegada.
-// Lee la fila de prestamos_datos, quita los comprobantes (img) y manda el JSON por correo con Resend.
+// Edge Function «respaldo-semanal» (Supabase, Deno). Desplegada en Supabase con la ruta /functions/v1/bright-service.
+// Lee la fila de prestamos_datos, quita solo los comprobantes viejos en base64 (conserva las rutas de Storage) y manda el JSON por correo con Resend.
 // Secretos (Supabase → Edge Functions → Secrets; NUNCA en el repositorio):
 //   RESEND_API_KEY  clave de Resend (mejor una exclusiva para este proyecto)
 //   RESPALDO_TO     correo de destino (Gmail)
@@ -13,7 +13,7 @@ const MAX_ADJUNTO = 15 * 1024 * 1024; // bytes; Gmail admite ~25 MB y Resend 40 
 function quitarComprobantes(j) {
   let n = 0;
   const copia = JSON.parse(JSON.stringify(j));
-  for (const l of (copia.loans || [])) for (const p of (l.pagos || [])) { if (p && p.img) { p.img = null; n++; } }
+  for (const l of (copia.loans || [])) for (const p of (l.pagos || [])) { if (p && typeof p.img === 'string' && p.img.startsWith('data:')) { p.img = null; n++; } }
   return { copia, n };
 }
 
@@ -33,8 +33,9 @@ function iguales(a, b) {
 
 async function atender(req) {
   const env = (k) => Deno.env.get(k) || '';
-  if (!iguales(req.headers.get('x-respaldo-key') || '', env('RESPALDO_KEY')) || !env('RESPALDO_KEY'))
-    return new Response('no autorizado', { status: 401 });
+  if (!env('RESPALDO_KEY')) return new Response('no autorizado: la funcion no ve RESPALDO_KEY', { status: 401 });
+  if (!req.headers.get('x-respaldo-key')) return new Response('no autorizado: la peticion no trae la clave', { status: 401 });
+  if (!iguales(req.headers.get('x-respaldo-key'), env('RESPALDO_KEY'))) return new Response('no autorizado: las claves son distintas', { status: 401 });
   for (const k of ['RESEND_API_KEY', 'RESPALDO_TO', 'RESPALDO_FROM', 'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'])
     if (!env(k)) return new Response('falta el secreto ' + k, { status: 500 });
 
@@ -58,8 +59,8 @@ async function atender(req) {
     subject: 'Respaldo semanal UnidadP ' + hoy + (grande ? ' (SIN ADJUNTO: muy grande)' : ''),
     text: resumen + '\n\n' +
       (grande ? 'El archivo pasó de 15 MB y no se adjuntó. Haz un respaldo manual desde Configuración.\n\n' : '') +
-      'Este archivo NO incluye los comprobantes (imágenes/PDF). Si lo usas en «Restaurar respaldo», los comprobantes actuales se perderían: ' +
-      'antes de restaurar, descarga un respaldo completo desde Configuración. Contiene datos personales: no lo reenvíes.',
+      'Este archivo guarda solo la ruta de cada comprobante: las imágenes/PDF están en Supabase Storage (bucket «comprobantes») y no van en el correo. ' +
+      'Sirve para «Restaurar respaldo» sin perder los vínculos, siempre que los archivos sigan en Storage. Contiene datos personales: no lo reenvíes.',
   };
   if (!grande) cuerpo.attachments = [{ filename: 'respaldo-prestamos-sin-comprobantes-' + hoy + '.json', content: aBase64(texto) }];
 

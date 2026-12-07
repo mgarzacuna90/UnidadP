@@ -71,7 +71,7 @@ function motor(opts) {
     const src = fs.readFileSync(path.join(RAIZ, 'js/reportes/pdf.js'), 'utf8'); assert.ok(/async function mkPdf\(loans,titulo,res\)\{await compPrecargar\(loans\)/.test(src));
   });
   await t('Edge Function desplegada: quita solo comprobantes base64 y conserva las rutas', () => {
-    const src = fs.readFileSync(path.join(RAIZ, 'functions/respaldo-semanal/index.ts'), 'utf8'); assert.ok(src.includes("p.img.startsWith('data:')"));
+    const src = fs.readFileSync(path.join(RAIZ, 'supabase/functions/respaldo-semanal/index.ts'), 'utf8'); assert.ok(src.includes("p.img.startsWith('data:')"));
   });
   await t('motor y snap no cambian: una ruta en img se fusiona como texto (m3) sin conflicto', () => {
     const m = motor(); const r = m.run("(()=>{const b={loans:[{id:'l1',pagos:[{id:'p1',monto:1,img:null}]}]},l={loans:[{id:'l1',pagos:[{id:'p1',monto:1,img:'l1/p1.jpg'}]}]},s=b,c={conf:0};return JSON.stringify([m3(b,l,s,c,''),c.conf])})()");
