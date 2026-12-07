@@ -13,7 +13,7 @@ function motor(opts) {
     upload: async (r, blob, o) => { calls.upload.push({ r, tipo: blob.type, o }); return opts.falla ? { error: { message: 'sin red' } } : { error: null } },
     remove: async l => { calls.remove.push(l); return opts.falla ? { error: { message: 'sin red' } } : { error: null } },
     createSignedUrl: async (r, s, o) => { calls.signed.push({ r, s, o }); return opts.falla ? { error: { message: 'x' } } : { data: { signedUrl: 'https://x.supabase.co/firmada?token=1' }, error: null } },
-    download: async r => { calls.download.push(r); return opts.falla ? { error: { message: 'x' } } : { data: { fake: r }, error: null } } } } };
+    download: async r => { calls.download.push(r); return (opts.falla || r === opts.fallaRuta) ? { error: { message: 'x' } } : { data: { fake: r }, error: null } } } } };
   const sb = { from: () => ({}), storage };
   const est = { fondo: 100000, banks: [], clientes: [{ id: 'c1', nombre: 'Ana', tel: '' }], ancla: '2026-11-04', log: [], env: {},
     loans: [{ id: 'l1', cid: 'c1', monto: 2000, tasa: 7, fecha: '2026-11-04', pagos: [], tr: [{ f: '2026-11-04', m: 2000, t: 7 }] }] };
@@ -76,6 +76,39 @@ function motor(opts) {
   await t('motor y snap no cambian: una ruta en img se fusiona como texto (m3) sin conflicto', () => {
     const m = motor(); const r = m.run("(()=>{const b={loans:[{id:'l1',pagos:[{id:'p1',monto:1,img:null}]}]},l={loans:[{id:'l1',pagos:[{id:'p1',monto:1,img:'l1/p1.jpg'}]}]},s=b,c={conf:0};return JSON.stringify([m3(b,l,s,c,''),c.conf])})()");
     assert.deepStrictEqual(JSON.parse(r), [{ loans: [{ id: 'l1', pagos: [{ id: 'p1', monto: 1, img: 'l1/p1.jpg' }] }] }, 0]);
+  });
+  // ---- Fase 2: ZIP de comprobantes ----
+  const ZIPFAKE = "window.__z=null;window.__t=null;window.JSZip=class{constructor(){this.f={}}file(n,b){this.f[n]=b}async generateAsync(o,cb){if(cb)cb({percent:100});return{nombres:Object.keys(this.f),tipo:o.type,comp:o.compression}}};save2=async function(n,d){window.__z={n,d}};toast=function(t){window.__t=t};modal=function(){}";
+  const PAGOS = "S.clientes[0].nombre='Ana/López: Test';S.loans[0].pagos.push({id:'p1abcd',fecha:'2026-11-20',monto:100,img:'l1/p1abcd.jpg'},{id:'p2abcd',fecha:'2026-11-21',monto:200.5,img:'l1/p2abcd.pdf'},{id:'p3abcd',fecha:'2026-11-22',monto:50,img:'" + JPG + "'},{id:'p4abcd',fecha:'2026-11-23',monto:50,img:null})";
+  await t('ZIP: cada comprobante va en Cliente/Préstamo/abono, sin caracteres prohibidos y con su extensión', () => {
+    const m = motor(); m.run(PAGOS);
+    const n = JSON.parse(m.run('JSON.stringify(zLista().map(zArchivo))'));
+    assert.deepStrictEqual(n, ['Ana López Test/Préstamo 2026-11-04 ($2000)/2026-11-20 abono $100 [p1ab].jpg', 'Ana López Test/Préstamo 2026-11-04 ($2000)/2026-11-21 abono $200.50 [p2ab].pdf', 'Ana López Test/Préstamo 2026-11-04 ($2000)/2026-11-22 abono $50 [p3ab].jpg']);
+  });
+  await t('ZIP: sin comprobantes avisa y no descarga nada', async () => {
+    const m = motor(); m.run(ZIPFAKE); await m.run('zipComprobantes()');
+    assert.strictEqual(m.run('window.__t'), 'No hay comprobantes guardados.'); assert.strictEqual(m.run('window.__z'), null);
+  });
+  await t('ZIP: baja de Storage (y acepta comprobantes viejos base64), arma el ZIP sin recomprimir y agrega indice.csv', async () => {
+    const m = motor(); m.run(ZIPFAKE); m.run(PAGOS); await m.run('zipComprobantes()');
+    assert.deepStrictEqual(m.calls.download.sort(), ['l1/p1abcd.jpg', 'l1/p2abcd.pdf']);
+    const z = m.run('window.__z'); assert.ok(/^comprobantes-\d{4}-\d{2}-\d{2}\.zip$/.test(z.n));
+    assert.strictEqual(z.d.nombres.length, 4); assert.ok(z.d.nombres.includes('indice.csv')); assert.ok(!z.d.nombres.includes('NO_DESCARGADOS.txt'));
+    assert.strictEqual(z.d.tipo, 'blob'); assert.strictEqual(z.d.comp, 'STORE'); assert.ok(m.run('window.__t').includes('(3)'));
+  });
+  await t('ZIP: si un archivo no baja, el resto sí y queda anotado en NO_DESCARGADOS.txt', async () => {
+    const m = motor({ fallaRuta: 'l1/p2abcd.pdf' }); m.run(ZIPFAKE); m.run(PAGOS); await m.run('zipComprobantes()');
+    const z = m.run('window.__z'); assert.ok(z.d.nombres.includes('NO_DESCARGADOS.txt')); assert.strictEqual(z.d.nombres.filter(x => /\.(jpg|pdf)$/.test(x)).length, 2);
+  });
+  await t('ZIP: si no baja ninguno (sin internet) no entrega un ZIP vacío', async () => {
+    const m = motor({ falla: true }); m.run(ZIPFAKE); m.run("S.loans[0].pagos.push({id:'p1abcd',fecha:'2026-11-20',monto:100,img:'l1/p1abcd.jpg'})"); await m.run('zipComprobantes()');
+    assert.strictEqual(m.run('window.__z'), null);
+  });
+  await t('ZIP: index.html lo carga después de respaldo.js y antes de arranque.js; Configuración tiene el botón; JSZip con versión fija de cdnjs', () => {
+    const h = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8'), a = h.indexOf('js/reportes/respaldo.js'), b = h.indexOf('js/reportes/zipcomprobantes.js'), c = h.indexOf('js/arranque.js');
+    assert.ok(a > 0 && a < b && b < c);
+    assert.ok(fs.readFileSync(path.join(RAIZ, 'js/vistas/configuracion.js'), 'utf8').includes('onclick="zipComprobantes()"'));
+    assert.ok(fs.readFileSync(path.join(RAIZ, 'js/reportes/zipcomprobantes.js'), 'utf8').includes('cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'));
   });
   console.log(ok + ' ok, ' + mal + ' fallas'); process.exit(mal ? 1 : 0);
 })();

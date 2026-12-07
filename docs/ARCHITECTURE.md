@@ -19,7 +19,7 @@ Supabase ──► Auth (2 cuentas) + tabla prestamos_datos (1 fila JSON) + Real
 | `js/motor/` | `catorcenas` (calendario y 1a catorcena), `intereses` (interés, multa, atraso, proyección). **Sin DOM.** |
 | `js/vistas/` | Funciones que devuelven HTML de cada pantalla: `inicio`, `cobros`, `calendario`, `clientes`, `prestamos`, `configuracion` |
 | `js/acciones/` | Lo que se ejecuta al pulsar un botón: `abonos`, `prestamos` (crear/editar/eliminar/reestructurar), `multas`, `historial` |
-| `js/reportes/` | `mensajes` (WhatsApp), `pdf` (informes), `excel` (Excel/CSV), `respaldo` (JSON) |
+| `js/reportes/` | `mensajes` (WhatsApp), `pdf` (informes), `excel` (Excel/CSV), `respaldo` (JSON), `zipcomprobantes` (ZIP de comprobantes) |
 | `js/arranque.js` | Última línea que corre: `render()` |
 | `tests/` | Pruebas con Node + `cargar.js` (simula el navegador) y `ayuda.js` |
 | `supabase/migrations/` | Scripts SQL |

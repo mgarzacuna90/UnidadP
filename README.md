@@ -15,7 +15,7 @@ js/nucleo/     utilidades, nube (Supabase), comprobantes (Storage), estado (S), 
 js/motor/      catorcenas, intereses  (reglas puras, sin pantalla; las pruebas las cargan directo)
 js/vistas/     inicio, cobros, calendario, clientes, prestamos, configuracion  (arman el HTML)
 js/acciones/   abonos, prestamos (crear/editar/reestructurar), multas, historial
-js/reportes/   mensajes, pdf, excel, respaldo
+js/reportes/   mensajes, pdf, excel, respaldo, zipcomprobantes
 js/arranque.js dibuja la primera pantalla (siempre al final)
 tests/         pruebas con Node (+ cargar.js, ayuda.js)
 supabase/migrations/   scripts SQL
