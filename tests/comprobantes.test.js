@@ -104,6 +104,20 @@ function motor(opts) {
     const m = motor({ falla: true }); m.run(ZIPFAKE); m.run("S.loans[0].pagos.push({id:'p1abcd',fecha:'2026-11-20',monto:100,img:'l1/p1abcd.jpg'})"); await m.run('zipComprobantes()');
     assert.strictEqual(m.run('window.__z'), null);
   });
+  await t('ZIP por préstamo: baja solo los de ese préstamo y el archivo lleva el nombre del cliente', async () => {
+    const m = motor(); m.run(ZIPFAKE); m.run(PAGOS);
+    m.run("S.loans.push({id:'l2',cid:'c1',monto:1000,tasa:7,fecha:'2026-11-18',pagos:[{id:'q1abcd',fecha:'2026-11-25',monto:70,img:'l2/q1abcd.jpg'}],tr:[{f:'2026-11-18',m:1000,t:7}]})");
+    await m.run("zipComprobantes('l2')");
+    assert.strictEqual(JSON.stringify(m.calls.download), '["l2/q1abcd.jpg"]');
+    const z = m.run('window.__z'); assert.strictEqual(z.n, 'comprobantes-Ana López Test (préstamo 2026-11-18).zip'); assert.strictEqual(z.d.nombres.length, 2);
+    assert.ok(z.d.nombres.every(x => x === 'indice.csv' || x.includes('Préstamo 2026-11-18')));
+  });
+  await t('ZIP por préstamo: un préstamo sin comprobantes avisa y no descarga; el botón solo sale si hay comprobantes', async () => {
+    const m = motor(); m.run(ZIPFAKE); await m.run("zipComprobantes('l1')");
+    assert.strictEqual(m.run('window.__t'), 'Este préstamo no tiene comprobantes.'); assert.strictEqual(m.run('window.__z'), null);
+    assert.ok(!String(m.run("abonosV('l1')")).includes('zipComprobantes('));
+    m.run(PAGOS); assert.ok(String(m.run("abonosV('l1')")).includes("zipComprobantes('l1')"));
+  });
   await t('ZIP: index.html lo carga después de respaldo.js y antes de arranque.js; Configuración tiene el botón; JSZip con versión fija de cdnjs', () => {
     const h = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8'), a = h.indexOf('js/reportes/respaldo.js'), b = h.indexOf('js/reportes/zipcomprobantes.js'), c = h.indexOf('js/arranque.js');
     assert.ok(a > 0 && a < b && b < c);
