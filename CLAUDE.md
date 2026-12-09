@@ -11,7 +11,7 @@ Léelo completo antes de tocar código. Describe cómo trabajar en **UnidadP** (
 1. Lee `README.md` y `docs/ARCHITECTURE.md` (estructura y orden de carga).
 2. Corre las pruebas **antes** de cambiar nada y apunta cuántas pasan:
    `node tests/catorcenas.test.js`, `node tests/multa.test.js`, `node tests/primer_cargo.test.js`, `node tests/socio.test.js`, `node tests/abonos_capital.test.js`
-   Más `node tests/reestructura.test.js`, `node tests/acciones.test.js` y `node tests/comprobantes.test.js`. Resultado base: 7, 23, 10, 8, 10, 17, 54 y 18 pruebas, 0 fallas.
+   Más `node tests/reestructura.test.js`, `node tests/acciones.test.js` y `node tests/comprobantes.test.js`. Resultado base: 7, 23, 10, 8, 10, 17, 54 y 20 pruebas, 0 fallas.
 3. Después de **cada** cambio, vuelve a correrlas. Si algo falla, deshaz el último cambio.
 
 ## Reglas de código
