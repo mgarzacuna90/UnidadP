@@ -37,14 +37,14 @@ Probado en `tests/primer_cargo.test.js` y `tests/catorcenas.test.js`.
 
 ## Límites al prestar (`chk` en `js/acciones/prestamos.js`)
 - Préstamos en **bloques de $1,000**.
-- Máximo **$5,000 por persona** (`TOPE`), contando su capital pendiente.
+- **Sin tope por persona** (quitado el 2026-12-09; antes era $5,000). Solo quedan los bloques de $1,000 y el dinero disponible.
 - No se puede prestar más que el **disponible**: capital inicial − lo prestado + lo recibido en abonos (capital, interés y multa cobrada).
 
 ## Reestructura
 Si el cliente ya tiene un préstamo vigente, el préstamo nuevo se registra como reestructura (`reest`):
 1. El préstamo anterior se **liquida** con un abono por lo que debe a esa fecha (capital + interés + multa).
 2. Se crea un préstamo nuevo por **lo que debía + el efectivo nuevo**, con la tasa que se indique.
-3. Lo que debía más lo nuevo debe quedar en bloques de $1,000 y no pasar de $5,000.
+3. Lo que debía más lo nuevo debe quedar en bloques de $1,000 (ya no hay tope por persona).
 4. Ambos préstamos quedan enlazados (`rs0` en el anterior, `prev` y `rs` en el nuevo) y con una nota en su historial.
 5. Un préstamo ligado a una reestructura (`rs`, `rs0` o con más de un tramo) **no se puede editar** (`lockL`): se vuelve a reestructurar. Si fue un error, se elimina el préstamo nuevo.
 6. El abono con que se liquidó el préstamo anterior lleva la marca `auto`; no se puede eliminar a mano.
