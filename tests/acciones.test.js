@@ -157,9 +157,9 @@ await prueba('faltan datos: avisa y no cambia nada', async () => {
 await prueba('monto que rompe los bloques de $1,000: se rechaza con el motivo', async () => {
   const m = nuevo(), a = S(m, 'S.loans[0]'); rcampos(m, '1500', '7', '2026-11-29'); m.run(`doRe('${a.id}')`);
   assert.ok(/No se puede reestructurar/.test(m.ctx.modals[0])); assert.strictEqual(S(m, 'S.loans.length'), 19); assert.strictEqual(S(m, 'S.loans[0].pagos.length'), 0); assert.deepStrictEqual(m.ctx.toasts, []); assert.strictEqual(m.run('window._exl'), null); });
-await prueba('monto que pasa el tope de $5,000: se rechaza', async () => {
+await prueba('ya no hay tope de $5,000: un monto grande no se rechaza por ese motivo', async () => {
   const m = nuevo(), a = S(m, 'S.loans[0]'); rcampos(m, '5000', '7', '2026-11-29'); m.run(`doRe('${a.id}')`);
-  assert.ok(/No se puede reestructurar/.test(m.ctx.modals[0])); assert.strictEqual(S(m, 'S.loans.length'), 19); });
+  assert.ok(!/límite de préstamo por persona/.test(m.ctx.modals.join(' '))); });
 
 console.log('ventanas (modal)');
 const nuevoM = () => { const m = nuevo(false, true); m.visibles = m.modales; return m; };

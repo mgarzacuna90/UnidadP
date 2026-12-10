@@ -91,11 +91,11 @@ function motor(estado) {
   await t('save() ya no promete un resultado que no tiene', () => { const m = motor(); assert.strictEqual(m.run('save()'), undefined) });
 
   // ---- chk aislado
-  await t('chk: bloques de $1,000, límite por persona y dinero disponible', () => {
+  await t('chk: bloques de $1,000, sin tope por persona y dinero disponible', () => {
     const m = motor({ fondo: 100000, banks: [], clientes: [{ id: 'c1', nombre: 'Ana', tel: '' }], loans: [], ancla: '2026-11-04', log: [], env: {} });
     m.document = doc({});
     assert.ok(m.run("chk('c1',500)").includes('bloques de $1,000'));
-    assert.ok(m.run("chk('c1',6000)").includes('límite'));
+    assert.strictEqual(m.run("chk('c1',6000)"), ''); assert.strictEqual(m.run("chk('c1',20000)"), '');
     assert.strictEqual(m.run("chk('c1',2000)"), '');
     const p = motor({ fondo: 1000, banks: [], clientes: [{ id: 'c1', nombre: 'Ana', tel: '' }], loans: [], ancla: '2026-11-04', log: [], env: {} }); p.document = m.document;
     assert.ok(p.run("chk('c1',2000)").includes('dinero disponible'));
@@ -104,7 +104,7 @@ function motor(estado) {
     const m = motor(); m.document = doc({});
     const deb = Math.round(m.run("st(S.loans[0]).debe")), bien = (deb % 1000 === 0 ? 1000 : 1000 - deb % 1000);
     assert.strictEqual(m.run(`chk('c1',${bien})`), ''); assert.ok(m.run(`chk('c1',${bien + 1})`).includes('bloques de $1,000'));
-    assert.ok(m.run(`chk('c1',${bien + 5000})`).includes('límite'));
+    assert.strictEqual(m.run(`chk('c1',${bien + 5000})`), '');
   });
 
   // ---- reportes
