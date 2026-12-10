@@ -29,6 +29,14 @@ Probado en `tests/primer_cargo.test.js` y `tests/catorcenas.test.js`.
 - **Volver a cobrar la multa:** cancela todas las multas quitadas de ese préstamo.
 - Probado en `tests/multa.test.js`.
 
+## Liquidar préstamo (botón «Liquidar préstamo» en el detalle del préstamo)
+- Regla (decidida el 2026-12-09): el interés se cobra en **paquetes completos de 2 catorcenas (tasa completa, p. ej. 7%)**. Al liquidar (el abono deja el capital en $0) no se puede pagar solo un 3.5 % ni un proporcional: se completa el paquete en curso. Los abonos normales y parciales a capital no cambian.
+- Los paquetes cuentan desde la primera catorcena que cobra interés (la regla del primer cargo se mantiene). `k` = catorcenas ya cobradas a hoy; si hay un periodo en curso (hoy es después de la última catorcena cobrada, o aún no cobra la primera), cuenta como iniciado. Se exige completar hasta un número par de catorcenas, mínimo 2. Ejemplos (catorcena cobrada = 3.5 %): día 14 sin pagar → pendiente 3.5 % + 3.5 % = 7 %; con 3.5 % ya pagado → otros 3.5 %; con 2 catorcenas al corriente, a partir del día siguiente a la 2ª se pide el 7 % del 2º paquete; en la 4ª catorcena cumplida no se agrega nada.
+- Total a pagar = capital pendiente + interés pendiente + multa + interés para completar el paquete (`ix`). Lógica en `liqCalc` (`js/motor/intereses.js`); ventana y registro en `liquidar` y `doLiq` (`js/acciones/abonos.js`).
+- El abono se guarda con la fecha de hoy y las marcas `liq:1` e `ix`; `st` cuenta `ix` como interés pagado por adelantado (suma a interés generado y cobrado), de modo que el préstamo queda en $0 y el capital abonado es exactamente el pendiente. Se anota en el historial del préstamo y en el global. Eliminar ese abono quita también el `ix`.
+- **Reestructura NO cambia**: sigue liquidando el préstamo anterior por lo que debe a esa fecha (pendiente de decidir si también debe aplicar esta regla). Un abono manual que deje el capital en $0 tampoco la exige (hoy no hay aviso).
+- Probado en `tests/liquidar.test.js` y en `tests/acciones.test.js`.
+
 ## Qué debe un préstamo (`st(l, hoy)`)
 `debe = capital pendiente + interés pendiente + multa pendiente`. `st` también devuelve cuánto interés se ha generado, pagado, cuánto capital se ha abonado y cómo se repartió cada abono (`al`).
 - **Liquidado:** debe menos de $0.50 y la fecha del préstamo ya llegó.
