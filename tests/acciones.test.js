@@ -244,5 +244,19 @@ for (const [nombre, cambio, re] of invalidos) await prueba('se rechaza: ' + nomb
 await prueba('Configuración muestra el botón de restaurar y el selector de archivo', async () => {
   const m = nuevo(true), h = m.run('cfg()'); assert.ok(h.includes('Restaurar respaldo (JSON)') && h.includes('id="rj"') && h.includes('onchange="restaurarJson(this)"')); });
 
+console.log('liquidar préstamo (liquidar / doLiq)');
+await prueba('el detalle del préstamo muestra el botón «Liquidar préstamo»; el modo socio no', async () => {
+  const m = nuevo(), l = S(m, 'S.loans.find(x=>st(x).capP>=0.5)'); const h = m.run(`detalle('${l.id}')`); assert.ok(h.includes("onclick=\"liquidar('" + l.id + "')\"") && h.includes('Liquidar préstamo'));
+  m.run('window.__SOCIO=true'); assert.ok(!m.run(`detalle('${l.id}')`).includes('Liquidar préstamo')); });
+await prueba('liquidar: el modal muestra capital, interés y el total; doLiq registra el abono y deja el préstamo liquidado', async () => {
+  const m = nuevo(), l = S(m, 'S.loans.find(x=>st(x).capP>=0.5)'), c = S(m, `(()=>{const c=liqCalc(S.loans.find(x=>x.id=='${l.id}'));return{total:c.total,ix:c.ix,capP:c.capP}})()`);
+  m.run(`liquidar('${l.id}')`); const mod = m.ctx.modals.join(' '); assert.ok(mod.includes('TOTAL PARA LIQUIDAR') && mod.includes('Registrar liquidación'));
+  campos(m, { '#lqi': { files: [] } }); await m.run(`doLiq('${l.id}',${c.total})`);
+  const p = S(m, `S.loans.find(x=>x.id=='${l.id}').pagos.slice(-1)[0]`); assert.strictEqual(p.liq, 1); assert.strictEqual(p.monto, c.total); assert.strictEqual(p.ix || 0, c.ix);
+  assert.strictEqual(m.run(`st(S.loans.find(x=>x.id=='${l.id}')).debe`), 0); assert.ok(m.ctx.toasts.includes('Préstamo liquidado')); assert.ok(S(m, 'S.log').some(x => /^Liquidación de/.test(x.txt))); });
+await prueba('doLiq: si el total cambió, no registra y vuelve a mostrar el modal', async () => {
+  const m = nuevo(), l = S(m, 'S.loans.find(x=>st(x).capP>=0.5)'); campos(m, { '#lqi': { files: [] } }); const n0 = S(m, `S.loans.find(x=>x.id=='${l.id}').pagos.length`);
+  await m.run(`doLiq('${l.id}',1)`); assert.strictEqual(S(m, `S.loans.find(x=>x.id=='${l.id}').pagos.length`), n0); assert.ok(m.ctx.toasts.includes('El total cambió, revísalo de nuevo')); });
+
 console.log(`\n${ok} pasaron, ${fallos} fallaron`); process.exit(fallos ? 1 : 0);
 })();
