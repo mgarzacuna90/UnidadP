@@ -13,10 +13,15 @@ let k=0,cp=0,ip=0,acc=0,pend=0,ci=0,cr=0,rr=0,mp=0,mg=0,mc=0,mq=0,last=P(l.fecha
 // los días hasta la fecha de l.mx (multa quitada) no se cobran
 const ac=T=>{const a=dn(last)+1,b=dn(T);if(b>=a){const fr=Math.max(0,Math.min(b,wv)-a+1),dd=b-a+1-fr;if(pend>0.5){mp+=MULTA*dd;mg+=MULTA*dd;mq+=MULTA*fr}last=T}};
 // los abonos pagan primero la multa, luego el interés y el resto baja capital
-const pay=p=>{ac(P(p.fecha));let r=p.monto;const m=Math.min(r,mp);mp-=m;mc+=m;r-=m;const i=Math.min(r,pend);pend-=i;ip+=i;const c=r-i;cp+=c;al[p.id]={i,c,m}};
+const pay=p=>{ac(P(p.fecha));if(p.ix>0){pend+=p.ix;acc+=p.ix}let r=p.monto;const m=Math.min(r,mp);mp-=m;mc+=m;r-=m;const i=Math.min(r,pend);pend-=i;ip+=i;const c=r-i;cp+=c;al[p.id]={i,c,m}};
 ds.forEach(d=>{while(k<pg.length&&P(pg[k].fecha)<d)pay(pg[k++]);ac(d);cr+=rw(d,tr,cp);const tt=c10(cr),I=tt-rr;rr=tt;acc+=I;pend+=I;L.push({d,I});if(iso(d)==iso(hoy))ci=I});
 while(k<pg.length)pay(pg[k++]);ac(hoy);
 const mt=tr.filter(t=>P(t.f)<=hoy).reduce((a,t)=>a+t.m,0),capP=Math.max(0,mt-cp);return{cp,ip,acc,capP,intP:pend,mp,mg,mc,mq,debe:capP+pend+mp,ci,al,cr,rr,L}}
+// Liquidación: el interés se cobra en paquetes completos de 2 catorcenas (tasa completa). Al liquidar se completa el paquete en curso (mínimo 1 paquete).
+// ix = interés de las catorcenas que faltan para completar el paquete (se guarda en el abono con liq:1 e ix; st lo cuenta como interés pagado por adelantado).
+function liqCalc(l,hoy=today()){const s=st(l,hoy),tr=TR(l),f=P(l.fecha),ds=cs(f,Math.floor((hoy-f)/864e5/14)+6),k=ds.filter(d=>d<=hoy).length,enCurso=k==0||hoy>ds[k-1],nec=Math.max(2,Math.ceil((k+(enCurso?1:0))/2)*2),falta=nec-k;
+let cr=s.cr,rr=s.rr,ix=0;ds.slice(k,k+falta).forEach(d=>{cr+=rw(d,tr,s.cp);const tt=c10(cr),i=tt-rr;rr=tt;ix+=i});
+return{s,k,falta,ix,capP:s.capP,intP:s.intP,mp:s.mp,total:s.capP+s.intP+s.mp+ix}}
 function atr(l,hoy=today()){const s=st(l,hoy);let rem=s.ip,c=0;s.L.forEach(x=>{const cov=Math.min(rem,x.I);rem-=cov;if(x.I>0&&cov<x.I-0.01&&x.d<hoy)c++});return c}
 function futD(l,ds){const s=st(l),tr=TR(l);let cr=s.cr,rr=s.rr;return{s,r:ds.map(d=>{cr+=rw(d,tr,s.cp);const tt=c10(cr),i=tt-rr;rr=tt;return{d,bal:s.capP,int:i,cap:0,tot:i}}),fin:s.capP}}
 // Parte de un abono que baja capital (despues de multa e interes) y aviso si no es multiplo de $500 (regla: los abonos a capital son de $500 o multiplos de $500). No avisa si el abono liquida el capital.
