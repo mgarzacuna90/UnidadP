@@ -140,17 +140,17 @@ await prueba('calendario: avisa que no está confirmado desde 2028, no en 2026 n
 console.log('reestructura (doRe)');
 const rcampos = (m, mo, t, f, n) => campos(m, { '#rm': { value: mo }, '#rt': { value: t }, '#rf': { value: f }, '#rn': { value: n || '' } });
 await prueba('reestructura válida: liquida el anterior, crea el nuevo y deja historial', async () => {
-  const m = nuevo(), a = S(m, 'S.loans[0]'); rcampos(m, '1000', '7', '2026-11-29', 'Prueba'); m.run(`doRe('${a.id}')`);
+  const m = nuevo(), a = S(m, 'S.loans[0]'); rcampos(m, '950', '7', '2026-11-29', 'Prueba'); m.run(`doRe('${a.id}')`);
   assert.strictEqual(S(m, 'S.loans.length'), 20); const v = S(m, 'S.loans[0]'), n = S(m, 'S.loans[19]');
-  assert.deepStrictEqual([v.pagos.length, v.pagos[0].monto, v.pagos[0].fecha, v.pagos[0].img], [1, 1000, '2026-11-29', null]); assert.strictEqual(v.rs0, n.id);
-  assert.ok(/Liquidado por reestructura: se pagó \$1,000\.00/.test(v.hist[0].txt));
+  assert.deepStrictEqual([v.pagos.length, v.pagos[0].monto, v.pagos[0].fecha, v.pagos[0].img, v.pagos[0].ix], [1, 1050, '2026-11-29', null, 50]); assert.strictEqual(v.rs0, n.id);
+  assert.ok(/Liquidado por reestructura: se pagó \$1,050\.00/.test(v.hist[0].txt) && /\$50\.00 para completar el paquete de 2 catorcenas/.test(v.hist[0].txt)); assert.strictEqual(m.run("st(S.loans[0],P('2026-11-29')).debe"), 0);
   assert.deepStrictEqual([n.cid, n.monto, n.tasa, n.fecha, n.prev, n.rs, n.pagos.length], [a.cid, 2000, 7, '2026-11-29', a.id, 1, 0]); assert.deepStrictEqual(n.tr, [{ f: '2026-11-29', m: 2000, t: 7 }]);
   assert.ok(/Nuevo préstamo de \$2,000\.00 al 7%\. Prueba/.test(n.hist[0].txt));
-  assert.strictEqual(S(m, 'S.log[0].txt'), 'Reestructura a Cliente 1: préstamo anterior liquidado ($1,000.00), nuevo préstamo de $2,000.00 (+$1,000.00 en efectivo) al 7%');
+  assert.strictEqual(S(m, 'S.log[0].txt'), 'Reestructura a Cliente 1: préstamo anterior liquidado ($1,050.00), nuevo préstamo de $2,000.00 (+$950.00 en efectivo) al 7%');
   assert.deepStrictEqual(m.ctx.toasts, ['Se registró la reestructura']); assert.deepStrictEqual(m.ctx.gos, ['loan:' + n.id]); assert.strictEqual(m.run('window._exl'), null); });
 await prueba('reestructura con interés pendiente: el nuevo préstamo suma lo que debe', async () => {
-  const m = nuevo(), a = S(m, 'S.loans[6]'); rcampos(m, '960', '7', '2026-11-29'); m.run(`doRe('${a.id}')`);
-  const v = S(m, 'S.loans[6]'), n = S(m, 'S.loans[19]'); assert.strictEqual(v.pagos[v.pagos.length - 1].monto, 1040); assert.strictEqual(n.monto, 2000); assert.strictEqual(n.tr[0].m, 2000); });
+  const m = nuevo(), a = S(m, 'S.loans[6]'); rcampos(m, '925', '7', '2026-11-29'); m.run(`doRe('${a.id}')`);
+  const v = S(m, 'S.loans[6]'), n = S(m, 'S.loans[19]'); assert.strictEqual(v.pagos[v.pagos.length - 1].monto, 1075); assert.strictEqual(v.pagos[v.pagos.length - 1].ix, 35); assert.strictEqual(n.monto, 2000); assert.strictEqual(n.tr[0].m, 2000); });
 await prueba('faltan datos: avisa y no cambia nada', async () => {
   const m = nuevo(), a = S(m, 'S.loans[0]'); rcampos(m, '', '7', '2026-11-29'); m.run(`doRe('${a.id}')`);
   assert.deepStrictEqual(m.ctx.alerts, ['Completa monto, interés y fecha']); assert.strictEqual(S(m, 'S.loans.length'), 19); assert.strictEqual(S(m, 'S.log.length'), 0); });
@@ -182,7 +182,7 @@ await prueba('Mensaje de cobro: Copiar y WhatsApp marcan el envío', async () =>
   const h = ultimo(m).innerHTML; assert.ok(h.includes('<a onclick="mkEnv()" href="https://wa.me/')); assert.ok(h.includes('<button onclick="cp();mkEnv()">Copiar</button>')); });
 await prueba('Reestructurar: muestra cuánto debe y cuánto puede agregar', async () => {
   const m = nuevoM(), id = S(m, 'S.loans[6].id'); m.run(`reL('${id}')`); const h = ultimo(m).innerHTML;
-  assert.ok(h.includes('Debe $1,040.00. El nuevo total debe quedar en bloques de $1,000: puedes agregar')); assert.ok(h.includes('<label>Monto nuevo a agregar</label>')); assert.strictEqual(m.ctx.qaPush, 0); });
+  assert.ok(h.includes('Debe $1,075.00. El nuevo total debe quedar en bloques de $1,000: puedes agregar $925.00')); assert.ok(h.includes('$35.00 de interés para completar el paquete de 2 catorcenas')); assert.ok(h.includes('<label>Monto nuevo a agregar</label>')); assert.strictEqual(m.ctx.qaPush, 0); });
 
 console.log('textos que explican las reglas');
 await prueba('proyección: explica el primer cargo como 5 o menos / 6 a 13 (regla decidida)', async () => {

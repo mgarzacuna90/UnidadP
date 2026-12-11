@@ -102,9 +102,42 @@ function motor(estado) {
   });
   await t('chk con préstamo vigente (reestructura): lo debido + lo nuevo en bloques de $1,000', () => {
     const m = motor(); m.document = doc({});
-    const deb = Math.round(m.run("st(S.loans[0]).debe")), bien = (deb % 1000 === 0 ? 1000 : 1000 - deb % 1000);
+    const deb = Math.round(m.run("liqRe(S.loans[0],iso(today())).total")), bien = (deb % 1000 === 0 ? 1000 : 1000 - deb % 1000);
     assert.strictEqual(m.run(`chk('c1',${bien})`), ''); assert.ok(m.run(`chk('c1',${bien + 1})`).includes('bloques de $1,000'));
     assert.strictEqual(m.run(`chk('c1',${bien + 5000})`), '');
+  });
+
+  // ---- reestructura con paquetes completos de 2 catorcenas y aviso al dejar el capital en $0
+  const est3 = () => ({ fondo: 100000, banks: [], clientes: [{ id: 'c1', nombre: 'Ana', tel: '' }], ancla: '2026-11-04', log: [], env: {},
+    loans: [{ id: 'l1', cid: 'c1', monto: 3000, tasa: 7, fecha: '2026-11-04', pagos: [], tr: [{ f: '2026-11-04', m: 3000, t: 7 }] }] });
+  const motor3 = () => { const m = motor(est3()); m.run("setHoy('2026-11-18')"); return m };
+  await t('reestructura: el abono automático completa el paquete de 2 catorcenas (ix) y el anterior queda en $0', () => {
+    const m = motor3(); m.run("window._n=reest(S.loans[0],790,7,'2026-11-18','')");
+    assert.strictEqual(m.run('S.loans[0].pagos[0].monto'), 3210); assert.strictEqual(m.run('S.loans[0].pagos[0].ix'), 105); assert.strictEqual(m.run('S.loans[0].pagos[0].auto'), 1);
+    assert.strictEqual(m.run("st(S.loans[0],P('2026-11-18')).debe"), 0); assert.strictEqual(m.run('_n.monto'), 4000);
+    assert.ok(/se pagó \$3,210\.00 .*\$105\.00 para completar el paquete de 2 catorcenas/.test(m.run('S.loans[0].hist[0].txt')));
+  });
+  await t('reestructura: lo que debe (con el paquete) más lo nuevo debe quedar en bloques de $1,000', () => {
+    const m = motor3(); m.document = doc({});
+    assert.strictEqual(m.run("chk('c1',790)"), ''); assert.ok(m.run("chk('c1',1000)").includes('bloques de $1,000')); assert.strictEqual(m.run("chk('c1',1790)"), '');
+  });
+  await t('reestructura: la ventana muestra el total con el interés para completar el paquete', () => {
+    const m = motor3(); m.run("reL('l1')"); const h = m.run('window._modal');
+    assert.ok(h.includes('A esa fecha debe: capital $3,000.00 + interés $105.00 + $105.00 de interés para completar el paquete de 2 catorcenas = $3,210.00.'));
+    assert.ok(h.includes('paquetes completos de 2 catorcenas') && h.includes('Este préstamo se liquida con lo que debe a la fecha indicada y se crea uno nuevo'));
+  });
+  await t('abono manual que deja el capital en $0: avisa (no bloquea) y sugiere «Liquidar préstamo»', async () => {
+    const m = motor3(); m.document = doc({ '#pm': '3105', '#pf': '2026-11-18' });
+    m.run('window._av=null;window._avok=null;avisoAbono=function(t,ok){window._av=t;window._avok=ok}');
+    await m.run("abono('l1')");
+    assert.strictEqual(m.run('S.loans[0].pagos.length'), 0); const a = m.run('window._av');
+    assert.ok(a.includes('Liquidar préstamo') && a.includes('$105.00') && a.includes('$3,210.00'));
+    m.run('window._avok()'); await new Promise(r => setTimeout(r, 50)); assert.strictEqual(m.run('S.loans[0].pagos.length'), 1); assert.strictEqual(m.run('S.loans[0].pagos[0].monto'), 3105);
+  });
+  await t('abono manual que NO deja el capital en $0: sin aviso y se guarda', async () => {
+    const m = motor3(); m.document = doc({ '#pm': '605', '#pf': '2026-11-18' });
+    m.run('window._av=null;avisoAbono=function(t){window._av=t}');
+    await m.run("abono('l1')"); assert.strictEqual(m.run('window._av'), null); assert.strictEqual(m.run('S.loans[0].pagos.length'), 1);
   });
 
   // ---- reportes

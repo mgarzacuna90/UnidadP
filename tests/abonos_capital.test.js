@@ -6,7 +6,7 @@ const HOY0 = "const today=()=>{const d=new Date();d.setHours(12,0,0,0);return d}
 let ok = 0, mal = 0;
 const t = (n, f) => { try { f(); ok++; console.log('  ok  ', n) } catch (e) { mal++; console.log('  FALLA', n, '\n      ', e.message) } };
 const S = { ancla: '2026-11-04' };
-const F = new Function('S', fuente().replace(HOY0, HOY1) + '\nreturn{st,avisoCap,capAbono,setHoy,P}')(S);
+const F = new Function('S', fuente().replace(HOY0, HOY1) + '\nreturn{st,avisoCap,avisoLiq,capAbono,setHoy,P}')(S);
 F.setHoy('2026-11-18');
 const prestamo = m => ({ id: 'l', cid: 'c', monto: m, tasa: 7, fecha: '2026-10-21', pagos: [], tr: [{ f: '2026-10-21', m, t: 7 }] });
 const l = prestamo(3000), s = F.st(l), X = Math.round(s.intP + s.mp);
@@ -21,4 +21,13 @@ t('capAbono devuelve lo que baja capital', () => assert.strictEqual(Math.round(F
 const l2 = prestamo(2800), s2 = F.st(l2);
 t('si el abono liquida el préstamo no avisa aunque no sea múltiplo de $500', () => assert.strictEqual(F.avisoCap(l2, Math.round(s2.debe * 100) / 100, '2026-11-18'), ''));
 t('si no liquida y baja capital no múltiplo de $500, avisa', () => assert.notStrictEqual(F.avisoCap(l2, Math.round(s2.debe) - 100, '2026-11-18'), ''));
+// ---- aviso cuando un abono manual deja el capital en $0 (no pasa por «Liquidar préstamo»)
+t('avisoLiq: abono que deja capital pendiente: sin aviso', () => assert.strictEqual(F.avisoLiq(l, X + 500, '2026-11-18'), ''));
+t('avisoLiq: abono solo de interés (no baja capital): sin aviso', () => assert.strictEqual(F.avisoLiq(l, X, '2026-11-18'), ''));
+t('avisoLiq: abono que no liquida (debe menos 100): sin aviso', () => assert.strictEqual(F.avisoLiq(l2, Math.round(s2.debe) - 100, '2026-11-18'), ''));
+t('avisoLiq: abono que deja el capital en $0: avisa y manda a «Liquidar préstamo»', () => { const a = F.avisoLiq(l2, Math.round(s2.debe * 100) / 100, '2026-11-18'); assert(a.includes('capital quedaría en $0') && a.includes('Liquidar préstamo')); assert.strictEqual(F.avisoCap(l2, Math.round(s2.debe * 100) / 100, '2026-11-18'), '') });
+const l3 = Object.assign(prestamo(3000), { fecha: '2026-11-04', tr: [{ f: '2026-11-04', m: 3000, t: 7 }] });
+t('avisoLiq: dice cuánto interés falta para completar el paquete de 2 catorcenas', () => { const a = F.avisoLiq(l3, 3105, '2026-11-18'); assert(a.includes('$105.00') && a.includes('$3,210.00')) });
+t('avisoLiq: si ya no falta interés para el paquete, lo dice', () => { const l4 = prestamo(3000); l4.fecha = '2026-10-21'; l4.tr[0].f = '2026-10-21'; F.setHoy('2026-11-18'); const s4 = F.st(l4), a = F.avisoLiq(l4, Math.round(s4.debe), '2026-11-18'); assert(a.includes('no falta interés para completar el paquete')) });
+t('avisoLiq: no modifica los abonos del préstamo', () => { F.avisoLiq(l3, 3105, '2026-11-18'); assert.strictEqual(l3.pagos.length, 0) });
 console.log(`\n${ok} ok, ${mal} fallas`); process.exit(mal ? 1 : 0);

@@ -5,7 +5,7 @@ const { fuente } = require('./ayuda.js');
 const HOY0 = "const today=()=>{const d=new Date();d.setHours(12,0,0,0);return d};";
 const lineas = fuente(); if (!lineas.includes(HOY0)) throw new Error('No se encontró today() en utilidades.js');
 const S = { ancla: '2026-11-04', loans: [] };
-const { st, liqCalc, P } = new Function('S', lineas + '\nreturn{st,liqCalc,P}')(S);
+const { st, liqCalc, liqRe, P } = new Function('S', lineas + '\nreturn{st,liqCalc,liqRe,P}')(S);
 const L = (pagos = [], fecha = '2026-11-04', m = 3000) => ({ id: 'x', fecha, pagos, tr: [{ f: fecha, m, t: 7 }] });
 let ok = 0, mal = 0; const t = (n, f) => { try { f(); ok++; console.log('  ok   ' + n) } catch (e) { mal++; console.log('  FALLA ' + n + ': ' + e.message) } };
 const h = d => P(d);
@@ -26,4 +26,8 @@ t('con multa pendiente: se suma al total', () => { const c = liqCalc(L(), h('202
 t('abono parcial a capital previo: el paquete se calcula sobre el capital pendiente', () => { const c = liqCalc(L([{ id: 'p', fecha: '2026-11-18', monto: 605 }]), h('2026-11-20')); assert.equal(c.capP, 2500); assert.equal(c.ix, 87) });
 t('primer cargo 6 a 13 días (préstamo del 11-08, d=10): proporcional 75 + 105 = 180', () => { const c = liqCalc(L([], '2026-11-08'), h('2026-11-10')); assert.equal(c.ix, 180); assert.equal(c.total, 3180) });
 t('primer cargo 1 a 5 días (préstamo del 11-16, d=2): 120 + 105 = 225', () => { const c = liqCalc(L([], '2026-11-16'), h('2026-11-20')); assert.equal(c.ix, 225); assert.equal(c.total, 3225) });
+// liqRe: lo que debe un préstamo al reestructurarlo (igual que liquidar; sin paquete si la fecha es anterior al préstamo)
+t('liqRe (reestructura) da lo mismo que liquidar: 3,000 al día 14 = 3,210 con 105 para completar el paquete', () => { const c = liqRe(L(), '2026-11-18'); assert.equal(c.ix, 105); assert.equal(c.total, 3210); assert.equal(c.total, liqCalc(L(), h('2026-11-18')).total) });
+t('liqRe en la 2ª catorcena y al corriente: no agrega nada', () => { const c = liqRe(L(AL), '2026-12-02'); assert.equal(c.ix, 0); assert.equal(c.total, 3000) });
+t('liqRe con fecha anterior al inicio del préstamo: no agrega paquete', () => { const c = liqRe(L([], '2026-12-01'), '2026-11-20'); assert.equal(c.ix, 0); assert.equal(c.total, 0) });
 console.log('\n' + ok + ' ok, ' + mal + ' fallas'); process.exit(mal ? 1 : 0);
