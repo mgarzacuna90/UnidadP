@@ -46,7 +46,7 @@ Verificado el 2026-11-29: el trigger guarda una copia en cada guardado.
     id, cid,                           // cid = id de cliente
     monto, tasa, fecha,                // fecha 'YYYY-MM-DD'
     modo:'interes', ab:0, n:12,        // campos heredados, sin uso real
-    pagos: [{id, fecha, monto, img, liq, ix}], // liq:1 e ix = abono de «Liquidar préstamo» (ix = interés pagado por adelantado); img = ruta en Storage 'idPrestamo/idAbono.ext' (0007), o data URL (comprobante viejo), o null
+    pagos: [{id, fecha, monto, img, liq, ix}], // liq:1 e ix = abono de «Liquidar préstamo» (ix = interés pagado por adelantado); el abono automático de una reestructura (`auto:1`) también lleva `ix` desde el 2026-12-11; img = ruta en Storage 'idPrestamo/idAbono.ext' (0007), o data URL (comprobante viejo), o null
     tr: [{f, m, t}],                   // tramos (monto, tasa por fecha)
     hist: [{f, txt}],                  // historial del préstamo
     prev, rs, rs0, demo,               // reestructura / ejemplo (opcionales)
@@ -70,8 +70,8 @@ Aviso: el archivo del correo es válido para «Restaurar respaldo». Desde el 20
 ## Comprobantes en Storage (migración 0007) — APLICADA el 2026-12-06
 `supabase/migrations/0007_comprobantes_storage.sql` crea el bucket PRIVADO `comprobantes` (máx. 1 MB por archivo; JPG, PNG, WEBP, GIF y PDF) y 3 políticas sobre `storage.objects` (select, insert y delete) solo para las 2 cuentas completas; en la BD real las políticas copiaron la condición de los 2 correos de la política `solo las 2 cuentas de prestamos` (en el .sql quedan como `<CORREO_1>` y `<CORREO_2>`). Verificado el 2026-12-06: bucket privado (1 MB; JPG, PNG, WEBP, GIF, PDF), 3 políticas (select, insert, delete) para `authenticated` y RLS activa en `storage.objects`; antes no había buckets ni políticas de Storage. No hay update (un comprobante no se sobrescribe) ni acceso del socio. La app guarda en cada abono solo la ruta `idPrestamo/idAbono.ext` y abre el archivo con un enlace firmado de 10 minutos. No existe ninguna tabla nueva ni cambia `prestamos_datos`, `prestamos_socio` ni sus políticas (`reducir_para_socio` ya excluye `img`). Al 2026-12-06 no hay ningún comprobante guardado, así que no hace falta migrar datos. Cuota del plan gratis: 1 GB de Storage, aparte de los 500 MB de la base. Deshacer: ver las últimas líneas del .sql.
 
-## Migración 0008 (PREPARADA, NO APLICADA)
-`supabase/migrations/0008_socio_ix.sql`: reemplaza `reducir_para_socio` para que la copia del socio incluya `ix` en cada abono y regenera `prestamos_socio`. Hasta aplicarla, el socio verá bien que el préstamo liquidado queda en $0, pero su «interés cobrado» omitirá el `ix` de las liquidaciones. No cambia tablas, RLS ni permisos. Requiere autorización de la dueña. Tras aplicarla, anotar aquí la verificación.
+## Migración 0008 — APLICADA (verificada el 2026-12-11)
+`supabase/migrations/0008_socio_ix.sql`: reemplaza `reducir_para_socio` para que la copia del socio incluya `ix` en cada abono y regenera `prestamos_socio`. Verificado el 2026-12-11 en la BD real con consultas de solo lectura: la definición de `reducir_para_socio` ya trae `'ix'` en los abonos (idéntica a la del .sql) y `prestamos_socio` y `prestamos_datos` estaban en la misma versión (152) con 3 préstamos cada una. Al momento de verificar ningún abono tenía `ix` todavía; la primera liquidación o reestructura con interés para completar el paquete lo llenará. No cambia tablas, RLS ni permisos.
 
 ## Riesgos de este diseño
 - Cada guardado reescribe todo el JSON y el evento realtime lo reenvía completo; con 0007 los comprobantes ya no van dentro (solo su ruta). Hasta que se suba el código nuevo a GitHub, la app publicada sigue guardando comprobantes en base64 dentro del JSON.
