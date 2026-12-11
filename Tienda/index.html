@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0B5C6B">
+<title>Mi tienda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=1">
+<link rel="stylesheet" href="historial.css?v=1">
+<link rel="stylesheet" href="vender.css?v=2">
+<link rel="stylesheet" href="extras.css?v=14">
+</head>
+<body class="rol-vendedor">
+<main>
+
+  <!-- PANTALLA 1: entrar -->
+  <section id="vista-login" hidden>
+    <div class="encabezado"><h1>Mi tienda</h1></div>
+    <form id="form-login" class="panel">
+      <h2>Entrar</h2>
+      <label for="correo">Correo</label>
+      <input id="correo" type="email" autocomplete="username" required>
+      <label for="clave">Contraseña</label>
+      <input id="clave" type="password" autocomplete="current-password" required>
+      <button class="grande" type="submit" id="btn-entrar">Entrar</button>
+      <p id="msg-login" class="mensaje" role="status"></p>
+    </form>
+  </section>
+
+  <!-- PANTALLA 2: vender -->
+  <section id="vista-vender" hidden>
+    <div class="encabezado encabezado-chico">
+      <h1 id="titulo-vender">Vender</h1>
+      <button class="secundario solo-vendedor" type="button" id="ir-cuentas">Cuentas por cobrar</button>
+      <div class="acciones-encabezado">
+        <button class="secundario" type="button" id="ir-historial">Historial</button>
+      </div>
+    </div>
+    <p id="msg-venta" class="mensaje" role="status"></p>
+
+    <div class="panel compacto">
+      <div id="destacados" class="destacados"></div>
+      <div id="cuadricula" class="cuadricula"></div>
+    </div>
+  </section>
+
+  <!-- PANTALLA 2b: carrito -->
+  <section id="vista-carrito" hidden>
+    <div class="encabezado">
+      <h1>Carrito</h1>
+    </div>
+    <p id="msg-carrito" class="mensaje" role="status"></p>
+
+    <div class="panel">
+      <ul id="lista-carrito" class="lista"></ul>
+      <div class="total-grande"><span>Total</span><strong id="carrito-total"></strong></div>
+    </div>
+
+    <div class="panel">
+      <h2>¿Cómo paga?</h2>
+      <div class="fila fila-centrada">
+        <button type="button" id="pago-contado" aria-pressed="true">Efectivo</button>
+        <button type="button" id="pago-credito" class="secundario" aria-pressed="false">Crédito</button>
+      </div>
+      <div id="bloque-cliente" hidden style="margin-top: 0.9rem;">
+        <label for="sel-cliente">Cliente</label>
+        <select id="sel-cliente"></select>
+        <p id="sin-clientes" class="vacio" hidden>Aún no tienes clientes. Agrégalos en la pestaña Clientes.</p>
+      </div>
+    </div>
+
+    <button class="grande" type="button" id="btn-cobrar">Cobrar</button>
+  </section>
+
+  <!-- PANTALLA 3: clientes -->
+  <section id="vista-clientes" class="admin" hidden>
+    <div class="encabezado">
+      <h1 id="titulo-clientes">Clientes</h1>
+    </div>
+    <div class="barra-acciones solo-dueno">
+      <button class="secundario" type="button" id="ir-nuevo-cliente">Nuevo cliente</button>
+      <button class="secundario" type="button" id="ir-editar-cliente">Editar cliente</button>
+    </div>
+    <p id="msg-clientes" class="mensaje" role="status"></p>
+
+    <div class="panel">
+      <p class="total-cobrar solo-dueno" id="total-por-cobrar"></p>
+      <button class="secundario solo-dueno" type="button" id="ver-todos-clientes" style="margin-bottom: 0.75rem;">Ver todos</button>
+      <ul id="lista-clientes" class="lista"></ul>
+    </div>
+  </section>
+
+  <!-- PANTALLA 3b: nuevo cliente -->
+  <section id="vista-nuevo-cliente" class="admin" hidden>
+    <div class="encabezado">
+      <h1>Nuevo cliente</h1>
+    </div>
+
+    <form id="form-cliente" class="panel">
+      <label for="cliente-nombre">Nombre</label>
+      <input id="cliente-nombre" type="text" autocomplete="off" required>
+      <label for="cliente-telefono">Teléfono de WhatsApp (10 dígitos)</label>
+      <input id="cliente-telefono" type="tel" inputmode="tel" autocomplete="off">
+      <button class="grande" type="submit" id="btn-cliente">Guardar cliente</button>
+      <p id="msg-nuevo-cliente" class="mensaje" role="status"></p>
+    </form>
+  </section>
+
+  <!-- PANTALLA 3b2: editar cliente -->
+  <section id="vista-editar-cliente" class="admin" hidden>
+    <div class="encabezado">
+      <h1>Editar cliente</h1>
+    </div>
+    <p id="msg-editar-cliente" class="mensaje" role="status"></p>
+
+    <div class="panel">
+      <label for="sel-editar-cliente">¿A quién quieres editar?</label>
+      <select id="sel-editar-cliente"></select>
+
+      <form id="form-editar-cliente" hidden>
+        <label for="editar-nombre">Nombre</label>
+        <input id="editar-nombre" type="text" autocomplete="off" required>
+        <label for="editar-telefono">Teléfono de WhatsApp (10 dígitos)</label>
+        <input id="editar-telefono" type="tel" inputmode="tel" autocomplete="off">
+        <button class="grande" type="submit" id="btn-editar-cliente">Guardar cambios</button>
+        <button class="grande peligro" type="button" id="eliminar-cliente" style="margin-top: 0.75rem;">Eliminar cliente</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- PANTALLA 3c: estado de cuenta de un cliente -->
+  <section id="vista-cuenta" class="admin" hidden>
+    <div class="encabezado">
+      <h1>Cuenta</h1>
+    </div>
+    <p id="msg-cuenta" class="mensaje" role="status"></p>
+
+    <div class="panel">
+      <h2 id="cuenta-nombre"></h2>
+      <div class="total-grande sin-linea"><span>Debe</span><strong id="cuenta-saldo"></strong></div>
+      <ul id="lista-cuenta" class="lista"></ul>
+      <p class="detalle" style="margin: 0.75rem 0 0;">Las cuentas ya liquidadas se conservan en el Historial.</p>
+    </div>
+
+    <p id="aviso-pago" class="vacio" hidden>Aún no guardas tus datos de pago (Historial → Configuración), así que el mensaje saldrá sin ellos.</p>
+    <button class="grande" type="button" id="enviar-cuenta">Enviar por WhatsApp</button>
+  </section>
+
+  <!-- PANTALLA 3d: datos de pago -->
+  <section id="vista-pago" class="admin" hidden>
+    <div class="encabezado">
+      <h1>Datos de pago</h1>
+    </div>
+
+    <form id="form-pago" class="panel">
+      <p class="detalle" style="margin-top: 0;">Estos datos aparecen al final del mensaje de WhatsApp.</p>
+      <label for="pago-banco">Banco</label>
+      <input id="pago-banco" type="text" autocomplete="off">
+      <label for="pago-titular">A nombre de</label>
+      <input id="pago-titular" type="text" autocomplete="off">
+      <label for="pago-cuenta">Número de cuenta, CLABE o tarjeta</label>
+      <input id="pago-cuenta" type="text" inputmode="numeric" autocomplete="off">
+      <label for="pago-nota">Nota adicional (opcional)</label>
+      <input id="pago-nota" type="text" autocomplete="off">
+      <button class="grande" type="submit" id="btn-guardar-pago">Guardar datos</button>
+      <p id="msg-pago" class="mensaje" role="status"></p>
+    </form>
+  </section>
+
+  <!-- PANTALLA 4: productos -->
+  <section id="vista-productos" class="admin" hidden>
+    <div class="encabezado">
+      <h1>Productos</h1>
+    </div>
+    <div class="barra-acciones tres">
+      <button class="secundario" type="button" id="ir-nuevo-producto">Nuevo producto</button>
+      <button class="secundario" type="button" id="ir-comprar">Por comprar</button>
+      <button class="secundario" type="button" id="copiar-catalogo">Enlace del catálogo</button>
+    </div>
+    <div class="barra-acciones">
+      <button class="secundario" type="button" id="ir-caducar">Por caducar</button>
+    </div>
+    <p id="msg-editar" class="mensaje" role="status"></p>
+
+    <div class="panel">
+      <ul id="lista" class="lista"></ul>
+      <p id="msg-lista" class="mensaje" role="status"></p>
+    </div>
+  </section>
+
+  <!-- PANTALLA 4a: nuevo producto -->
+  <section id="vista-nuevo-producto" class="admin" hidden>
+    <div class="encabezado">
+      <h1>Nuevo producto</h1>
+    </div>
+
+    <form id="form-agregar" class="panel">
+      <label for="foto">Foto (opcional)</label>
+      <input id="foto" type="file" accept="image/*">
+      <label for="nombre">Nombre</label>
+      <input id="nombre" type="text" autocomplete="off" required>
+      <div class="fila">
+        <div>
+          <label for="precio">Precio</label>
+          <input id="precio" type="number" inputmode="numeric" min="0" step="1" required>
+        </div>
+        <div>
+          <label for="cantidad">Cantidad</label>
+          <input id="cantidad" type="number" inputmode="numeric" min="0" step="1" required>
+        </div>
+      </div>
+      <label for="minimo">Inventario mínimo (opcional)</label>
+      <input id="minimo" type="number" inputmode="numeric" min="0" step="1">
+      <button class="grande" type="submit" id="btn-guardar">Guardar producto</button>
+      <p id="msg-agregar" class="mensaje" role="status"></p>
+    </form>
+  </section>
+
+  <!-- PANTALLA 4b: por comprar -->
+  <section id="vista-comprar" class="admin" hidden>
+    <div class="encabezado">
+      <h1>Por comprar</h1>
+    </div>
+    <p id="msg-comprar" class="mensaje" role="status"></p>
+
+    <div class="barra-acciones">
+      <button class="secundario" type="button" id="enviar-lista">Enviar lista</button>
+      <button class="secundario" type="button" id="ir-pendientes">Compras por cobrar</button>
+    </div>
+
+    <div class="panel">
+      <div id="elegir-destinatario" class="subform" hidden style="margin-bottom: 1rem;">
+        <p class="detalle" style="margin-top: 0;">¿A quién le envías la lista?</p>
+        <div id="botones-destinatario"></div>
+        <button class="grande secundario" type="button" id="cancelar-destinatario">Cancelar</button>
+      </div>
+      <div id="lista-comprar" class="tabla-scroll"></div>
+    </div>
+
+    <div id="datos-compra" class="panel" hidden>
+      <h2>Datos de la compra</h2>
+      <label for="compra-costo">¿Cuánto costó en total?</label>
+      <input id="compra-costo" type="number" inputmode="numeric" min="0" step="1">
+      <label class="centro">¿Ya se pagó?</label>
+      <div class="fila fila-centrada">
+        <button type="button" id="pagada-si" class="secundario" aria-pressed="false">Sí</button>
+        <button type="button" id="pagada-no" class="secundario" aria-pressed="false">No</button>
+      </div>
+      <div id="bloque-medio-compra" hidden>
+        <label class="centro">¿De dónde salió el dinero?</label>
+        <div class="fila fila-centrada">
+          <button type="button" id="medio-cuenta" class="secundario" aria-pressed="false">Cuenta</button>
+          <button type="button" id="medio-efectivo" class="secundario" aria-pressed="false">Efectivo</button>
+        </div>
+      </div>
+    </div>
+
+    <button class="grande" type="button" id="guardar-compras">Guardar compras</button>
+  </section>
+
+  <!-- PANTALLA 4c: compras por cobrar -->
+  <section id="vista-pendientes" class="admin" hidden>
+    <div class="encabezado">
+      <h1>Compras por cobrar</h1>
+    </div>
+    <p id="msg-pendientes" class="mensaje" role="status"></p>
+
+    <div class="panel">
+      <p class="total-cobrar" id="pendientes-total"></p>
+      <ul id="lista-pendientes" class="lista"></ul>
+    </div>
+  </section>
+
+  <!-- PANTALLA 5: historial -->
+  <section id="vista-historial" hidden>
+    <div class="encabezado">
+      <h1>Historial</h1>
+    </div>
+    <div class="barra-acciones solo-dueno">
+      <button class="secundario" type="button" id="ir-configuracion">Configuración</button>
+      <button class="secundario" type="button" id="ir-porcliente">Por cliente</button>
+    </div>
+    <div class="barra-acciones solo-vendedor">
+      <button class="secundario" type="button" id="ir-resumen-general">Resumen general</button>
+    </div>
+    <p id="msg-historial" class="mensaje" role="status"></p>
+
+    <div class="panel">
+      <label for="fecha-historial">Día</label>
+      <input id="fecha-historial" type="date">
+      <div class="resumen-fila"><span>Ventas (<span id="res-num">0</span>)</span><strong id="res-total"></strong></div>
+      <div class="resumen-fila"><span>De contado</span><strong id="res-contado"></strong></div>
+      <div class="resumen-fila"><span>A crédito</span><strong id="res-credito"></strong></div>
+      <div class="resumen-fila"><span>Abonos recibidos</span><strong id="res-abonos"></strong></div>
+      <div class="resumen-fila destacado"><span>Dinero recibido</span><strong id="res-recibido"></strong></div>
+    </div>
+
+    <div class="panel">
+      <h2>Ventas</h2>
+      <ul id="lista-ventas-dia" class="lista"></ul>
+    </div>
+
+    <div class="panel">
+      <h2>Abonos</h2>
+      <ul id="lista-abonos-dia" class="lista"></ul>
+    </div>
+
+    <div class="panel">
+      <h2>Resumen</h2>
+      <div id="resumen-dinero"></div>
+      <div class="barra-acciones filtro-resumen" id="filtro-resumen">
+        <button type="button" data-periodo="semana" aria-pressed="true">Semana</button>
+        <button type="button" class="secundario" data-periodo="mes" aria-pressed="false">Mes</button>
+        <button type="button" class="secundario" data-periodo="anio" aria-pressed="false">Año</button>
+      </div>
+      <div id="resumen-periodo"></div>
+    </div>
+
+    <button class="grande peligro js-salir solo-vendedor" type="button" id="salir-historial">Cerrar sesión</button>
+  </section>
+
+  <!-- PANTALLA: resumen general (la ve el vendedor desde Historial; solo lectura) -->
+  <section id="vista-resumen-general" hidden>
+    <div class="encabezado">
+      <h1>Resumen general</h1>
+    </div>
+    <p id="msg-resumen-general" class="mensaje" role="status"></p>
+
+    <div class="panel">
+      <div id="resumen-general"></div>
+    </div>
+  </section>
+
+  <!-- PANTALLA: configuración (solo dueño) -->
+  <section id="vista-configuracion" class="admin" hidden>
+    <div class="encabezado">
+      <h1>Configuración</h1>
+    </div>
+    <p id="msg-config" class="mensaje" role="status"></p>
+
+    <div class="panel">
+      <button class="grande secundario" type="button" id="ir-pago">Datos de pago</button>
+      <button class="grande secundario" type="button" id="ir-gastos" style="margin-top: 0.75rem;">Gastos</button>
+    </div>
+
+    <form id="form-dinero" class="panel">
+      <h2>Dinero</h2>
+      <p class="detalle" style="margin-top: 0;">Escribe las cantidades a mano. Aparecen en el resumen del Historial.</p>
+      <p class="detalle" id="invertido-nota"></p>
+      <label for="dinero-cuenta">Dinero en cuenta</label>
+      <input id="dinero-cuenta" type="text" inputmode="numeric" autocomplete="off">
+      <label for="dinero-efectivo">Dinero en efectivo</label>
+      <input id="dinero-efectivo" type="text" inputmode="numeric" autocomplete="off">
+      <button class="grande" type="submit" id="btn-guardar-dinero">Guardar dinero</button>
+    </form>
+
+    <form id="form-pasar" class="panel">
+      <h2>Ajuste entre cuenta y efectivo</h2>
+      <p class="detalle" style="margin-top: 0;">Pasa dinero de una caja a la otra. Lo que pasas se descuenta de donde sale.</p>
+      <div class="fila fila-centrada">
+        <button type="button" id="pasar-a-cuenta" class="secundario" aria-pressed="false">Pasar a cuenta</button>
+        <button type="button" id="pasar-a-efectivo" class="secundario" aria-pressed="false">Pasar a efectivo</button>
+      </div>
+      <label for="pasar-monto">Cantidad</label>
+      <input id="pasar-monto" type="text" inputmode="numeric" autocomplete="off">
+      <button class="grande" type="submit" id="btn-pasar">Hacer ajuste</button>
+    </form>
+
+    <div class="panel">
+      <h2>Reiniciar historial</h2>
+      <p class="detalle" style="margin-top: 0;">Borra las ventas y abonos del historial. No se puede deshacer y pide doble confirmación.</p>
+      <button class="grande peligro" type="button" id="reiniciar-conservar">Borrar historial y conservar deudas</button>
+      <button class="grande peligro" type="button" id="reiniciar-todo" style="margin-top: 0.75rem;">Borrar todo, también las deudas</button>
+    </div>
+
+    <button class="grande secundario js-salir" type="button" id="salir-config">Salir</button>
+  </section>
+
+  <!-- PANTALLA: productos por caducar (solo dueño) -->
+  <section id="vista-caducar" class="admin" hidden>
+    <div class="encabezado">
+      <h1>Por caducar</h1>
+    </div>
+    <p id="msg-caducar" class="mensaje" role="status"></p>
+
+    <div class="panel">
+      <p class="detalle" style="margin-top: 0;">Lotes que vencen en 7 días o menos, y los que ya vencieron.</p>
+      <ul id="lista-caducar" class="lista"></ul>
+    </div>
+  </section>
+
+  <!-- PANTALLA: compras a crédito por cliente (solo dueño) -->
+  <section id="vista-porcliente" class="admin" hidden>
+    <div class="encabezado">
+      <h1>Por cliente</h1>
+    </div>
+    <p id="msg-porcliente" class="mensaje" role="status"></p>
+
+    <div class="panel">
+      <label for="sel-anio">Año</label>
+      <select id="sel-anio"></select>
+      <p class="total-cobrar" id="porcliente-total"></p>
+      <p class="detalle" style="margin-top: 0;">Solo ventas a crédito. No incluye saldos anteriores.</p>
+      <ul id="lista-porcliente" class="lista"></ul>
+    </div>
+  </section>
+
+  <!-- PANTALLA: gastos (solo dueño) -->
+  <section id="vista-gastos" class="admin" hidden>
+    <div class="encabezado">
+      <h1>Gastos</h1>
+    </div>
+    <p id="msg-gastos" class="mensaje" role="status"></p>
+
+    <div class="panel">
+      <p class="total-cobrar" id="gastos-total"></p>
+      <div id="gastos-tabla" class="tabla-scroll"></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Barra de abajo -->
+<div id="pie" hidden>
+  <div id="barra-cobro" hidden>
+    <div class="pie-interior">
+      <div>
+        <div id="cobro-detalle"></div>
+        <div id="cobro-total"></div>
+      </div>
+      <button type="button" id="btn-ver-carrito">Ver carrito</button>
+    </div>
+  </div>
+  <nav class="pie-interior">
+    <button type="button" id="nav-vender" class="secundario">Vender</button>
+    <button type="button" id="nav-clientes" class="secundario">Clientes</button>
+    <button type="button" id="nav-productos" class="secundario solo-dueno">Productos</button>
+  </nav>
+</div>
+
+<!-- Los archivos van en este orden: no lo cambies -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="app.js?v=12"></script>
+<script src="productos.js?v=7"></script>
+<script src="ventas.js?v=6"></script>
+<script src="clientes.js?v=12"></script>
+<script src="cuenta.js?v=5"></script>
+<script src="comprar.js?v=11"></script>
+<script src="pendientes.js?v=4"></script>
+<script src="historial.js?v=10"></script>
+<script src="resumen.js?v=3"></script>
+<script src="configuracion.js?v=3"></script>
+<script src="gastos.js?v=2"></script>
+<script src="porcliente.js?v=1"></script>
+<script src="caducidad.js?v=2"></script>
+<script src="inicio.js?v=3"></script>
+</body>
+</html>
