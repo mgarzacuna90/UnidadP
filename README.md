@@ -33,7 +33,7 @@ Las funciones siguen siendo globales a propósito: los `onclick="..."` del HTML 
 - `supabase/migrations/0003_permisos.sql`: permisos mínimos por rol (aplicada el 2026-12-01).
 - `supabase/migrations/0004_acceso_socio.sql`: acceso de solo lectura para un socio (aplicada el 2026-12-04).
 - `supabase/migrations/0005_search_path_vacio.sql`: `search_path` vacío en las funciones del socio (aplicada el 2026-12-05).
-- `supabase/migrations/0008_socio_ix.sql`: copia del socio con el interés de liquidación (PREPARADA, NO aplicada).
+- `supabase/migrations/0008_socio_ix.sql`: copia del socio con el interés de liquidación (APLICADA; verificada el 2026-12-11).
 - `supabase/migrations/0007_comprobantes_storage.sql`: bucket privado de comprobantes en Storage (aplicada el 2026-12-06).
 - `supabase/migrations/0006_respaldo_semanal.sql` + `supabase/functions/respaldo-semanal/`: respaldo semanal por correo sin comprobantes (aplicada y desplegada el 2026-12-06).
 - `0001_baseline.sql` y `0002_respaldo_versiones.sql` (esta aplicada el 2026-11-29) no están en el repositorio.
