@@ -1,0 +1,254 @@
+/* Fila de botones debajo del título (Nuevo..., Editar..., Por comprar) */
+.barra-acciones { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+.barra-acciones button { flex: 1; padding: 0.5rem 0.5rem; }
+
+/* Casilla de cantidad en "Por comprar" */
+.campo-compra { margin: 0.6rem 0 0; }
+
+/* Botón para eliminar una venta o un abono en el historial */
+.btn-mov { margin-top: 0.6rem; min-height: 2.75rem; }
+
+/* Productos de Vender: todos los cuadritos del mismo tamaño, 3 por fila */
+:root { --alto-tarjeta: 8rem; }
+@supports (height: 100svh) {
+  /* svh no cambia al subir o bajar la barra del navegador, así que los tamaños no se mueven */
+  :root { --alto-tarjeta: clamp(6.5rem, calc((100svh - 17rem) / 3), 12rem); }
+}
+
+.destacados,
+.cuadricula {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: var(--alto-tarjeta);
+  gap: 0.5rem;
+}
+.destacados + .cuadricula { margin-top: 0.5rem; }
+
+.tarjeta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.2rem;
+  height: 100%;
+  min-width: 0;
+  padding: 0.3rem;
+  text-align: center;
+}
+.tarjeta .foto {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  aspect-ratio: auto;
+  background: #F0F5F6;
+  border-radius: 6px;
+  font-size: 1.6rem;
+}
+.tarjeta .foto img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0.15rem;
+  object-fit: contain;
+}
+.t-nombre {
+  flex: none;
+  height: 2.3em;
+  font-size: 0.78rem;
+  line-height: 1.15;
+  text-align: center;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.t-precio {
+  flex: none;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--acento);
+}
+.hueco { height: 100%; border: 2px dashed var(--borde); border-radius: 10px; }
+
+/* Encabezado más bajo en Vender, y sin espacio cuando no hay mensaje */
+.encabezado-chico { padding: 0.25rem 0 0.5rem; }
+.encabezado-chico h1 { font-size: 1.4rem; }
+.encabezado-chico button { min-height: 2.6rem; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+#msg-venta:empty { display: none; }
+
+/* Lo que solo ve el dueño */
+body.rol-vendedor .solo-dueno { display: none !important; }
+
+/* Pantallas de administración más compactas (solo para el dueño) */
+body:not(.rol-vendedor) .admin h1 { font-size: 1.25rem; }
+body:not(.rol-vendedor) .admin h2 { font-size: 1rem; }
+body:not(.rol-vendedor) .admin .encabezado { padding: 0.25rem 0 0.6rem; }
+body:not(.rol-vendedor) .admin button {
+  min-height: 2.4rem;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.85rem;
+}
+body:not(.rol-vendedor) .admin input,
+body:not(.rol-vendedor) .admin select {
+  min-height: 2.4rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.85rem;
+  margin-bottom: 0.6rem;
+}
+body:not(.rol-vendedor) .admin label { font-size: 0.85rem; }
+body:not(.rol-vendedor) .admin .panel { padding: 0.7rem; margin-bottom: 0.8rem; }
+body:not(.rol-vendedor) .admin .subform { padding: 0.7rem; }
+body:not(.rol-vendedor) .admin .item { padding: 0.5rem 0; }
+body:not(.rol-vendedor) .admin .nombre { font-size: 0.95rem; }
+body:not(.rol-vendedor) .admin .detalle,
+body:not(.rol-vendedor) .admin .linea { font-size: 0.8rem; }
+body:not(.rol-vendedor) .admin .precio,
+body:not(.rol-vendedor) .admin .saldo { font-size: 0.95rem; margin-bottom: 0.2rem; }
+body:not(.rol-vendedor) .admin .foto-chica { width: 2.5rem; height: 2.5rem; font-size: 1.1rem; }
+body:not(.rol-vendedor) .admin .acciones-fila { margin-top: 0.5rem; }
+body:not(.rol-vendedor) .admin .acciones-fila button { min-height: 2.2rem; }
+body:not(.rol-vendedor) .admin .mensaje { font-size: 0.85rem; margin-top: 0.4rem; }
+body:not(.rol-vendedor) .admin .total-cobrar { font-size: 1rem; margin-bottom: 0.6rem; }
+body:not(.rol-vendedor) .admin .total-grande { font-size: 1.2rem; }
+
+/* Resúmenes semanal, mensual y anual */
+.bloque-resumen { margin-bottom: 1.1rem; }
+.bloque-resumen:last-child { margin-bottom: 0; }
+.bloque-resumen h3 { margin: 0 0 0.4rem; font-size: 1rem; }
+
+/* Tres botones juntos arriba en Clientes: más pequeños */
+body:not(.rol-vendedor) .admin .barra-acciones.tres button {
+  padding: 0.3rem 0.2rem;
+  font-size: 0.78rem;
+  line-height: 1.15;
+}
+
+/* ===== Carrito: más compacto y sutil, para ver 4 productos sin desplazarte ===== */
+#vista-carrito .encabezado { padding: 0.25rem 0 0.4rem; }
+#vista-carrito .encabezado button { min-height: 2.4rem; padding: 0.3rem 0.8rem; font-size: 0.85rem; }
+#msg-carrito:empty { display: none; }
+#vista-carrito .panel { padding: 0.5rem 0.75rem; margin-bottom: 0.8rem; }
+
+#lista-carrito .item {
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr) auto;
+  column-gap: 0.6rem;
+  row-gap: 0.15rem;
+  align-items: center;
+  padding: 0.35rem 0;
+}
+#lista-carrito .fila-item,
+#lista-carrito .con-foto { display: contents; }
+#lista-carrito .foto-chica {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 2.6rem;
+  height: 2.6rem;
+  font-size: 1.1rem;
+}
+#lista-carrito .con-foto > div:last-child { grid-column: 2; grid-row: 1; min-width: 0; }
+#lista-carrito .nombre {
+  font-size: 0.95rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#lista-carrito .detalle { font-size: 0.75rem; line-height: 1.2; }
+#lista-carrito .fila-item > .precio { grid-column: 3; grid-row: 1; font-size: 1rem; margin: 0; }
+#lista-carrito .controles-carrito { grid-column: 2 / 4; grid-row: 2; margin-top: 0; }
+#lista-carrito .cantidad { gap: 0.35rem; }
+#lista-carrito .cantidad .num { min-width: 1.4rem; font-size: 1rem; }
+#lista-carrito .cantidad button.paso {
+  width: 1.8rem;
+  height: 1.8rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1;
+  background: #fff;
+  color: var(--acento);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+}
+#lista-carrito .controles-carrito > button.peligro {
+  min-height: 1.8rem;
+  padding: 0 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 400;
+  background: transparent;
+  border: 0;
+  color: var(--error);
+}
+#vista-carrito .total-grande { font-size: 1.15rem; margin-top: 0.4rem; padding-top: 0.4rem; }
+
+/* ===== Segundo usuario (vendedor) ===== */
+body:not(.rol-vendedor) .solo-vendedor { display: none !important; }
+body.rol-vendedor #titulo-vender { display: none; }
+/* Cuentas por cobrar e Historial: mismo ancho y mismo alto */
+body.rol-vendedor #vista-vender .encabezado-chico { gap: 0.6rem; }
+body.rol-vendedor #vista-vender .acciones-encabezado { flex: 1; min-width: 0; display: flex; }
+body.rol-vendedor #ir-cuentas,
+body.rol-vendedor #ir-historial {
+  flex: 1; width: 100%; min-width: 0; min-height: 2.6rem;
+  font-size: 0.85rem; padding: 0.3rem 0.5rem; line-height: 1.1; text-align: center;
+}
+body.rol-vendedor #ir-cuentas { flex: 1; }
+
+/* Sin barra de pestañas abajo (el botón de Cuentas por cobrar está arriba) */
+body.rol-vendedor #pie nav { display: none; }
+body.rol-vendedor #pie { border-top: 0; background: transparent; }
+@supports (height: 100svh) {
+  body.rol-vendedor { --alto-tarjeta: clamp(6.5rem, calc((100svh - 12.5rem) / 3), 13rem); }
+}
+
+/* ===== Configuración, gastos y filtro del resumen (noviembre de 2026) ===== */
+.filtro-resumen { margin: 0.9rem 0 0.6rem; }
+.filtro-resumen button { padding: 0.5rem 0.3rem; }
+.tabla-scroll { overflow-x: auto; }
+.tabla-gastos { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+.tabla-gastos th { text-align: left; color: var(--apagado); font-weight: 700; padding: 0.3rem 0.25rem; }
+.tabla-gastos td { padding: 0.35rem 0.25rem; vertical-align: top; border-top: 1px solid var(--borde); }
+.tabla-gastos tr.inicio-compra td { border-top: 2px solid var(--borde); }
+.tabla-gastos .num { text-align: right; white-space: nowrap; }
+.tabla-gastos td:first-child { white-space: nowrap; }
+.tabla-gastos .detalle { font-size: 0.7rem; }
+.sin-pagar { color: var(--error); font-weight: 700; font-size: 0.7rem; }
+
+/* ===== Compras por cliente (noviembre de 2026) ===== */
+.detalle-compras { margin-top: 0.5rem; padding-left: 0.6rem; border-left: 3px solid var(--borde); }
+.linea-compra { padding: 0.3rem 0; font-size: 0.85rem; }
+
+/* ===== Caducidad (noviembre de 2026) ===== */
+.vence { font-size: 0.85rem; font-weight: 700; }
+.vence.vencido { color: var(--error); }
+
+/* ===== Tabla de Por comprar (noviembre de 2026) ===== */
+.tabla-comprar { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 0.75rem; }
+.tabla-comprar th { text-align: left; color: var(--apagado); font-weight: 700; font-size: 0.55rem; padding: 0.3rem 0.1rem; }
+.tabla-comprar td { padding: 0.3rem 0.1rem; vertical-align: middle; border-top: 1px solid var(--borde); overflow-wrap: anywhere; }
+.tabla-comprar .num { text-align: center; }
+.tabla-comprar .inv-cero { color: var(--error); font-weight: 700; }
+.tabla-comprar .sin-caducidad { color: var(--apagado); }
+.tabla-comprar input { min-height: 0; margin: 0; padding: 0.3rem 0.2rem; font-size: 0.7rem; border-width: 1px; }
+.tabla-comprar input[type=number] { text-align: center; }
+.tabla-comprar input[type=date] { font-size: 0.58rem; padding: 0.3rem 0.1rem; }
+.tabla-comprar input[type=date]::-webkit-calendar-picker-indicator { display: none; }
+
+#lista-comprar { margin: 0 -0.5rem; }
+.tabla-comprar th:nth-child(4), .tabla-comprar td:nth-child(4) { padding-left: 0.3rem; }
+.tabla-comprar .fecha-anterior { font-size: 0.55rem; color: var(--apagado); margin-top: 0.15rem; }
+
+/* ===== Ajustes de noviembre de 2026 (28): botones centrados ===== */
+.centro { text-align: center; }
+.fila-centrada { justify-content: center; }
+.fila-centrada > button { flex: 1; max-width: 14rem; }
+#datos-compra .fila-centrada > button { max-width: none; }
+
+/* ===== Entrega C: eliminar gastos ===== */
+.tabla-gastos .btn-eliminar-gasto { min-height: 2rem; margin-top: 0.35rem; padding: 0.2rem 0.5rem; font-size: 0.7rem; }
