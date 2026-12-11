@@ -1,4 +1,4 @@
--- 0008_socio_ix.sql — NO APLICADA (requiere autorización de la dueña)
+-- 0008_socio_ix.sql — APLICADA (verificado el 2026-12-11: la función reducir_para_socio de la BD real ya incluye 'ix' y prestamos_socio está al día con prestamos_datos)
 -- Motivo: la función "Liquidar préstamo" guarda en el abono el campo `ix` (interés pagado por adelantado para
 -- completar el paquete de 2 catorcenas). La copia reducida del socio (prestamos_socio) debe llevarlo para que
 -- el socio vea el mismo "interés cobrado" que la dueña. No cambia tablas, políticas RLS ni permisos.
