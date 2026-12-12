@@ -53,6 +53,7 @@ async function integrar(msg){
  const ctx={conf:0},nuevo=canon(snap(S))===canon(BASE)?srv:m3(BASE,snap(S),srv,ctx,'');
  S=nuevo;S.ancla=ANCLA;VER=data.version;BASE=snap(srv);
  render();
+ await syncPersonas();
  if(ctx.conf)toast('Se combinaron los cambios, pero '+ctx.conf+' cambio(s) tuyo(s) no se pudieron aplicar (gana el otro usuario). Revísalos.');else if(msg)toast(msg);
  if(hayCambios())cloudSave();
 }
