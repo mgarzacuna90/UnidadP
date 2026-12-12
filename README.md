@@ -6,12 +6,12 @@ App web (HTML + JavaScript, sin build) para llevar préstamos personales con cob
 - Backend: Supabase (Auth + Postgres + Realtime). Proyecto Supabase: `UnidadP` (región us-east-1).
 - Datos: una sola fila JSON en la tabla `prestamos_datos` (ver `docs/DATABASE.md`).
 - Acceso: solo 2 cuentas autorizadas por RLS. No hay registro de usuarios en la app.
-- Sin package.json ni proceso de build. Pruebas del motor de intereses con Node (sin dependencias): `node tests/catorcenas.test.js`, `node tests/multa.test.js`, `node tests/primer_cargo.test.js`, `node tests/socio.test.js` y `node tests/abonos_capital.test.js`, `node tests/reestructura.test.js`, `node tests/acciones.test.js` y `node tests/comprobantes.test.js` y `node tests/liquidar.test.js` (usa datos de ejemplo inventados en `tests/datos_demo.json`).
+- Sin package.json ni proceso de build. Pruebas del motor de intereses con Node (sin dependencias): `node tests/catorcenas.test.js`, `node tests/multa.test.js`, `node tests/primer_cargo.test.js`, `node tests/socio.test.js` y `node tests/abonos_capital.test.js`, `node tests/reestructura.test.js`, `node tests/acciones.test.js` y `node tests/comprobantes.test.js`, `node tests/liquidar.test.js` y `node tests/personas.test.js` (usa datos de ejemplo inventados en `tests/datos_demo.json`).
 
 ## Estructura
 ```
 index.html, config.js, css/estilos.css
-js/nucleo/     utilidades, nube (Supabase), comprobantes (Storage), estado (S), router (go/render), modales
+js/nucleo/     utilidades, nube (Supabase), personas_nube (lista compartida de clientes), comprobantes (Storage), estado (S), router (go/render), modales
 js/motor/      catorcenas, intereses  (reglas puras, sin pantalla; las pruebas las cargan directo)
 js/vistas/     inicio, cobros, calendario, clientes, prestamos, configuracion  (arman el HTML)
 js/acciones/   abonos, prestamos (crear/editar/reestructurar), multas, historial

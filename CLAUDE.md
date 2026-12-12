@@ -11,7 +11,7 @@ Léelo completo antes de tocar código. Describe cómo trabajar en **UnidadP** (
 1. Lee `README.md` y `docs/ARCHITECTURE.md` (estructura y orden de carga).
 2. Corre las pruebas **antes** de cambiar nada y apunta cuántas pasan:
    `node tests/catorcenas.test.js`, `node tests/multa.test.js`, `node tests/primer_cargo.test.js`, `node tests/socio.test.js`, `node tests/abonos_capital.test.js`
-   Más `node tests/reestructura.test.js`, `node tests/acciones.test.js`, `node tests/comprobantes.test.js` y `node tests/liquidar.test.js`. Resultado base (verificado el 2026-12-11): 7, 23, 10, 9, 17, 22, 57, 20 y 16 pruebas, 0 fallas.
+   Más `node tests/reestructura.test.js`, `node tests/acciones.test.js`, `node tests/comprobantes.test.js` `node tests/liquidar.test.js` y `node tests/personas.test.js`. Resultado base (verificado el 2026-12-12): 7, 23, 10, 9, 17, 22, 57, 20, 16 y 15 pruebas, 0 fallas.
 3. Después de **cada** cambio, vuelve a correrlas. Si algo falla, deshaz el último cambio.
 
 ## Reglas de código
@@ -21,6 +21,7 @@ Léelo completo antes de tocar código. Describe cómo trabajar en **UnidadP** (
 - **Mover o renombrar, nunca las dos cosas a la vez.** Si mueves código, no cambies su texto; verifica que las pruebas den lo mismo.
 - **El motor (`js/motor/`) no toca la pantalla** (sin `document`, `$`, `render`). Las reglas de dinero viven ahí y se prueban con Node.
 - Cualquier cambio en reglas de interés, multa o redondeo **requiere actualizar o agregar una prueba** y `docs/BUSINESS_RULES.md`.
+- **Los clientes viven en la tabla compartida `personas`** (se agregan, editan y quitan solo con internet, con `js/nucleo/personas_nube.js`); `S.clientes` es la copia local y cada cliente lleva `pid`. No cambies esto sin revisar `docs/DATABASE.md` y `tests/personas.test.js`.
 - Cuando cambies cómo se guarda un dato en `S`, revisa `docs/DATABASE.md` y la fusión de cambios en `js/nucleo/nube.js` (`m3`, `mezclaId`).
 
 ## Seguridad y datos
