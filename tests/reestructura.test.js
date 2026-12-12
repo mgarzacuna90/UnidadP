@@ -65,10 +65,12 @@ function motor(estado) {
   });
 
   // ---- historial global
-  await t('el historial global anota el borrado de un abono y de un cliente', () => {
+  await t('el historial global anota el borrado de un abono y de un cliente', async () => {
     const m = motor(); m.run("S.loans[0].pagos.push({id:'p9',fecha:iso(today()),monto:300,img:null})");
     m.run("doDelP('l1','p9')"); assert.ok(m.run("S.log.some(e=>/Abono eliminado: .*300/.test(e.txt))"));
-    m.run("doDelCli('c2')"); assert.ok(m.run("S.log.some(e=>/Cliente eliminado: Luis/.test(e.txt))")); assert.strictEqual(m.run('S.clientes.length'), 1);
+    // quitar un cliente ahora también lo desactiva en la lista compartida (exige internet): aquí, una nube simulada que sí lo encuentra
+    m.sb = { auth: { getSession: async () => ({ data: { session: {} } }) }, from: () => ({ update: () => ({ eq: () => ({ select: () => Promise.resolve({ data: [{ id: 'u2' }], error: null }) }) }) }) };
+    await m.run("doDelCli('c2')"); assert.ok(m.run("S.log.some(e=>/Cliente eliminado: Luis/.test(e.txt))")); assert.strictEqual(m.run('S.clientes.length'), 1);
   });
 
   // ---- abono sin fecha y tope de comprobante
