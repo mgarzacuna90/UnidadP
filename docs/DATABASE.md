@@ -41,7 +41,7 @@ Verificado el 2026-11-29: el trigger guarda una copia en cada guardado.
 {
   fondo: number,                       // capital inicial
   banks: [{id, banco, titular, cuenta}],
-  clientes: [{id, nombre, tel}],
+  clientes: [{id, pid, nombre, tel}],   // pid = id de la fila en la tabla compartida `personas` (desde 2026-12-12)
   loans: [{
     id, cid,                           // cid = id de cliente
     monto, tasa, fecha,                // fecha 'YYYY-MM-DD'
@@ -79,3 +79,6 @@ Aviso: el archivo del correo es válido para «Restaurar respaldo». Desde el 20
 - Autorización por correo escrito en la política (en `prestamos_datos` los 2 correos; en `prestamos_socio` el del socio). Agregar otro socio exige editar la política de `prestamos_socio`.
 - La copia del socio depende del trigger: si falla queda atrasada sin avisar (solo un warning en los logs de Postgres).
 - La migración 0004 se aplicó sin haberla probado antes en un Postgres local; después se verificó con una consulta.
+
+## Tabla compartida `personas` (la usa esta app desde 2026-12-12)
+Creada el 2026-12-12 con la migración `personas_y_acceso_apps` (también `acceso_apps` y la función `tiene_rol`). Columnas: `id` uuid, `nombre`, `telefono` (10 dígitos o vacío), `activo`, `id_prestamos` (el id que la persona tiene en `S.clientes`), `id_aportaciones` (el que tiene en Aportaciones). Permisos (RLS): solo las cuentas con rol `dueno` en `acceso_apps` la leen y editan; el socio no la ve (por eso no ve teléfonos); no se borra, se desactiva. Los clientes de esta app se cargaron ahí el 2026-12-12 (31 personas, todas enlazadas con préstamos y con Aportaciones). El socio recibe `clientes {id, nombre}`: el campo `pid` no se copia a `prestamos_socio` (la función `reducir_para_socio` arma cada cliente con claves explícitas).

@@ -41,6 +41,12 @@ Objeto global con todos los datos (forma completa en `docs/DATABASE.md`). Se mod
 ## Navegación
 `V` guarda la pantalla actual y `go(v)` cambia de pantalla y llama a `render()`. Valores de `V`: `home`, `cob` (cobros), `cal` (calendario), `proy` (proyección), `cli`, `bank`, `cfg`, `fondo`, `loans`, `new` (nuevo préstamo) y `loan:<id>` (detalle). `loan:liq` (préstamos liquidados) y `loan:hlog` (historial) son casos especiales. El botón “atrás” del teléfono usa `history.pushState` y `popstate`.
 
+## Lista compartida de personas (`js/nucleo/personas_nube.js`, desde 2026-12-12)
+Los clientes son personas de la tabla compartida `personas` (la misma que usa Aportaciones). `S.clientes` sigue siendo la copia local `{id, pid, nombre, tel}`; `pid` es el id de la fila en `personas`.
+- `syncPersonas()` corre al arrancar y después de cada `integrar()` (cambios de otro usuario): actualiza nombre y teléfono, agrega a quien venga de otra app y quita a quien esté desactivado, salvo que tenga préstamos. Un teléfono que es el mismo número con otro formato no se toca. Si hay cambios, los guarda con `save()`. La cuenta del socio no lo usa.
+- Agregar, editar y quitar clientes (`addCli`, `saveCli`, `doDelCli`) escriben primero en `personas` y solo si sale bien cambian `S.clientes`; sin internet o sin sesión no se permiten. Quitar desactiva la fila (`activo=false`), no la borra, y los préstamos del cliente se conservan.
+- Teléfono: 10 dígitos con lada (quita símbolos y el +52); no deja guardar otra longitud ni dos personas activas con el mismo teléfono.
+
 ## Guardado en la nube y 2 usuarios (`js/nucleo/nube.js`)
 - Una sola fila (`id=1`) con `json` y `version`. Cada guardado hace `UPDATE … WHERE version = <la que yo tenía>` (bloqueo optimista).
 - Si otro usuario guardó antes, no se pisa: se baja el estado del servidor y se **fusiona en 3 vías** (`m3`, `mezclaId`) entre lo último sincronizado (`BASE`), lo local y lo del servidor. Los registros con `id` se combinan por `id`; `log` e `hist` se unen sin duplicar. Si ambos cambiaron lo mismo, **gana el servidor** y se avisa.

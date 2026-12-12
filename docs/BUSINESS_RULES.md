@@ -38,6 +38,12 @@ Probado en `tests/primer_cargo.test.js` y `tests/catorcenas.test.js`.
 - **Abono manual que deja el capital en $0** (decidido el 2026-12-11): no se bloquea ni se le exige la regla, pero la app **avisa** (`avisoLiq`, `js/motor/intereses.js`) que no se registraría como liquidación, cuánto interés faltaría para completar el paquete y que existe el botón «Liquidar préstamo». Se puede «Registrar de todos modos». No avisa si el abono no deja el capital en $0.
 - Probado en `tests/liquidar.test.js`, `tests/acciones.test.js`, `tests/reestructura.test.js` y `tests/abonos_capital.test.js`.
 
+## Clientes (lista compartida de personas, desde 2026-12-12)
+- Los clientes son personas de la lista compartida con Aportaciones y la tienda: **agregar, editar y quitar un cliente exige internet y sesión iniciada**; sin conexión la app avisa y no cambia nada.
+- El teléfono debe tener 10 dígitos con lada (o quedar vacío) y **no puede repetirse** entre personas activas de la lista compartida.
+- **Quitar** a un cliente (solo si no tiene un préstamo vigente) lo **desactiva** en la lista compartida; no se borra, y sus préstamos y abonos se conservan (se muestran «(eliminado)»). Si otra app desactiva a una persona que tiene préstamos aquí, el cliente se queda.
+- Los cambios de nombre o teléfono hechos en otra app llegan aquí solos (al abrir la app o cuando el otro usuario guarda).
+
 ## Qué debe un préstamo (`st(l, hoy)`)
 `debe = capital pendiente + interés pendiente + multa pendiente`. `st` también devuelve cuánto interés se ha generado, pagado, cuánto capital se ha abonado y cómo se repartió cada abono (`al`).
 - **Liquidado:** debe menos de $0.50 y la fecha del préstamo ya llegó.
