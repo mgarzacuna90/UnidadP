@@ -114,6 +114,16 @@ await prueba('waEnviar: abre el chat de WhatsApp del cliente y marca el mensaje 
 await prueba('cobros: cada cliente tiene "Enviar WhatsApp" y ya no hay "Copiar mensaje" ni "Ver / WhatsApp"', async () => {
   const m = nuevo(); const h = m.run('cobros()'); assert.ok(/Enviar WhatsApp/.test(h)); assert.ok(!/Copiar mensaje|Ver \/ WhatsApp/.test(h)); assert.ok(/<h2>Mensajes de cobro<\/h2>/.test(h)); });
 
+console.log('pantalla principal (proyección total de la caja)');
+await prueba('proyCaja: el total es disponible + capital + interés por cobrar + interés del disponible, y la tarjeta se muestra centrada', async () => {
+  const m = nuevo(); m.run("window.cobCard=()=>''");
+  const c = m.run('proyCaja()'), t = m.run('tot()');
+  assert.ok(/^\d{4}-12-15$/.test(c.E)); assert.ok(c.ci > 0 && c.id >= 0);
+  assert.strictEqual(c.total, t.disp + t.pr + c.ci + c.id);
+  const h = m.run('home()'); assert.ok(h.includes('Proyección total de la caja')); assert.ok(h.includes('Fin de la caja'));
+  assert.ok(/class="g" style="text-align:center"/.test(h));
+  m.run("S.cajaFin='2027-12-15'"); const c2 = m.run('proyCaja()'); assert.ok(c2.total > c.total && c2.id > 0, 'una fecha de fin un año después junta más'); });
+
 console.log('dibujar la pantalla (render)');
 await prueba('render ordena préstamos y cobros antes de dibujar, en ese orden', async () => {
   const m = nuevo(true); m.window.__o = []; m.run("ordL=function(){__o.push('ordL')};ordC=function(){__o.push('ordC')}"); m.run("V='home'"); m.run('render()');
