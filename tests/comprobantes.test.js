@@ -68,7 +68,7 @@ function motor(opts) {
     assert.strictEqual(m.run("compSrc('l1/p2.pdf')"), null); assert.strictEqual(m.run("compSrc(null)"), null); assert.strictEqual(m.run(`compSrc('${JPG}')`), JPG);
   });
   await t('PDF: mkPdf pide las imágenes antes de armar el documento', () => {
-    const src = fs.readFileSync(path.join(RAIZ, 'js/reportes/pdf.js'), 'utf8'); assert.ok(/async function mkPdf\(loans,titulo,res\)\{await compPrecargar\(loans\)/.test(src));
+    const src = fs.readFileSync(path.join(RAIZ, 'js/reportes/pdf.js'), 'utf8'); assert.ok(/async function mkPdf\(loans,titulo,res,sep\)\{await compPrecargar\(loans\)/.test(src));
   });
   await t('Edge Function desplegada: quita solo comprobantes base64 y conserva las rutas', () => {
     const src = fs.readFileSync(path.join(RAIZ, 'supabase/functions/respaldo-semanal/index.ts'), 'utf8'); assert.ok(src.includes("p.img.startsWith('data:')"));
