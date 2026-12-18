@@ -10,7 +10,7 @@ Leyenda: [C] verificado en código · [BD] verificado en base de datos · [N] so
 - Préstamos: crear con simulación, editar, eliminar, reestructurar, lista de activos y de liquidados, etiquetas de atraso/reestructurado/liquidado.
 - Abonos desde el detalle o desde "Cargar abono" (búsqueda por nombre), con comprobante imagen/PDF; ver y eliminar abonos.
 - Cobros por catorcena con mensaje (copiar / WhatsApp) y marca de "mensaje enviado".
-- Resumen de inicio (disponible, prestado, intereses generados y cobrados) y proyección al corte.
+- Resumen de inicio (disponible, prestado, intereses generados y cobrados) y proyección al corte (más una proyección total = interés proyectado + dinero prestado).
 - Reportes: PDF por préstamo (y envío por Web Share/WhatsApp), reporte total (PDF), inversionistas (PDF), Excel general, CSV.
 - Comprobantes: botón «Descargar comprobantes (ZIP)» en Configuración (y uno por préstamo en su pantalla de abonos, con el nombre del cliente en el archivo): baja de Storage (de 4 en 4) todos los comprobantes y arma un ZIP con carpetas Cliente / Préstamo / abono más un `indice.csv`; si algún archivo no baja, el resto sí y queda anotado en `NO_DESCARGADOS.txt`; sin internet no entrega un ZIP vacío. El ZIP se arma en la memoria del dispositivo (con cientos de archivos puede ser pesado en el teléfono; en ese caso usar la computadora). Probado con JSZip y Storage falsos; falta probar con el CDN, Supabase real y un teléfono [C][?].
 - Respaldo: botón "Exportar respaldo (JSON)" en Configuración (copia completa del estado, con comprobantes); y "Restaurar respaldo (JSON)" (valida el archivo, pide confirmación, descarga antes una copia de lo actual y reemplaza todos los datos; la versión previa también queda en `prestamos_respaldos`).
@@ -20,7 +20,7 @@ Leyenda: [C] verificado en código · [BD] verificado en base de datos · [N] so
 - Multa por atraso de $20 diarios por préstamo (abonos: multa → interés → capital), con "Quitar multa" por fecha y "Volver a cobrarla" [C].
 - Cobros: lista a todos los que deben interés o multa hasta que se pague todo; mensaje con multa y "TOTAL POR PAGAR" [C].
 - Modo socio de solo lectura: Inicio (disponible, prestado, intereses cobrados) y lista de préstamos vigentes y liquidados, con botón "Salir" y confirmación; datos desde `prestamos_socio` (migración 0004 aplicada y probada por el usuario el 2026-12-04) [C][BD].
-- Calendario de catorcenas (vista `cal`) con excepciones del calendario oficial 2027 (`CAT_EXC`) [C].
+- Calendario de catorcenas (vista `cal`) con excepciones del calendario oficial 2027 (`CAT_EXC`) [C]. Configuración > Calendario (vista `calcfg`, 2026-12-18): permite capturar fechas reales de depósito de años futuros (`S.calExc`) y confirmar un año (`S.calOk`) para quitar el aviso; solo catorcenas que no han pasado y a menos de 7 días de la normal [C].
 - Cobros en días sin catorcena: los que quedaron sin pagar siguen en la lista con multa e interés a hoy; sin aviso de "no es día de catorcena" [C].
 - Cargar abono: el aviso de deuda separa capital e interés con multa [C].
 - Inicio: tarjeta "Por cobrar (vigente)" sin próxima catorcena ni siguientes catorcenas [C].
