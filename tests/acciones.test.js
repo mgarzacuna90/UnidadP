@@ -98,22 +98,21 @@ await prueba('si todo está liquidado, pide crear un préstamo', async () => {
 await prueba('qAbono no deja cambiada la lista de préstamos', async () => {
   const m = nuevo(); const n = S(m, 'S.loans.length'); m.run('qAbono()'); assert.strictEqual(S(m, 'S.loans.length'), n); });
 
-console.log('mensajes de cobro (msg, cpMsg, cobros)');
+console.log('mensajes de cobro (msg, waEnviar, cobros)');
 await prueba('msg con fecha: recuerda qué mensaje se está viendo', async () => {
   const m = nuevo(), l = S(m, 'S.loans[4]'); m.run(`msg('${l.id}','2026-12-02')`);
   assert.deepStrictEqual(S(m, 'window._mk'), [l.id, '2026-12-02']); assert.ok(/Mensaje para Cliente 5/.test(m.ctx.modals[0])); });
 await prueba('msg sin fecha: usa la siguiente catorcena', async () => {
   const m = nuevo(), l = S(m, 'S.loans[4]'); m.run(`msg('${l.id}')`); assert.deepStrictEqual(S(m, 'window._mk'), [l.id, '2026-12-02']); });
-await prueba('cpMsg: marca el mensaje como enviado con usuario y se refleja en Cobros', async () => {
-  const m = nuevo(), l = S(m, 'S.loans[4]'); m.run('navigator={clipboard:{writeText:()=>Promise.resolve()}}');
+await prueba('waEnviar: abre el chat de WhatsApp del cliente y marca el mensaje como enviado', async () => {
+  const m = nuevo(), l = S(m, 'S.loans[4]'); m.run("S.clientes.find(c=>c.id==S.loans[4].cid).tel='5512345678';window.open=(u)=>{window.__wa=u}");
   const antes = m.run('cobros()'); assert.ok(!/Mensaje enviado/.test(antes));
-  m.run(`cpMsg('${l.id}','2026-12-02')`);
+  m.run(`waEnviar('${l.id}','2026-12-02')`);
+  assert.ok(/^https:\/\/wa\.me\/525512345678\?text=/.test(S(m, 'window.__wa')));
   const e = S(m, `S.env['${l.id}|2026-12-02']`); assert.strictEqual(e.u, 'yo@x.com'); assert.ok(e.t);
-  const h = m.run('cobros()'); assert.ok(/✓ Mensaje enviado/.test(h)); assert.ok(/Copiar de nuevo/.test(h));
-  assert.strictEqual((h.match(/Copiar de nuevo/g) || []).length, 1); });
-await prueba('cobros: los clientes sin mensaje enviado siguen con "Copiar mensaje"', async () => {
-  const m = nuevo(); const h = m.run('cobros()'); assert.ok(/Copiar mensaje/.test(h)); assert.ok(/<h2>Mensajes de cobro<\/h2>/.test(h)); });
-
+  const h = m.run('cobros()'); assert.ok(/✓ Mensaje enviado/.test(h)); });
+await prueba('cobros: cada cliente tiene "Enviar WhatsApp" y ya no hay "Copiar mensaje" ni "Ver / WhatsApp"', async () => {
+  const m = nuevo(); const h = m.run('cobros()'); assert.ok(/Enviar WhatsApp/.test(h)); assert.ok(!/Copiar mensaje|Ver \/ WhatsApp/.test(h)); assert.ok(/<h2>Mensajes de cobro<\/h2>/.test(h)); });
 
 console.log('dibujar la pantalla (render)');
 await prueba('render ordena préstamos y cobros antes de dibujar, en ese orden', async () => {
