@@ -30,14 +30,14 @@ Probado en `tests/primer_cargo.test.js` y `tests/catorcenas.test.js`.
 - **Volver a cobrar la multa:** cancela todas las multas quitadas de ese préstamo.
 - Probado en `tests/multa.test.js`.
 
-## Liquidar préstamo (botón «Liquidar préstamo» en el detalle del préstamo)
-- Regla (decidida el 2026-12-09): el interés se cobra en **paquetes completos de 2 catorcenas (tasa completa, p. ej. 7%)**. Al liquidar (el abono deja el capital en $0) no se puede pagar solo un 3.5 % ni un proporcional: se completa el paquete en curso. Los abonos normales y parciales a capital no cambian.
-- Los paquetes cuentan desde la primera catorcena que cobra interés (la regla del primer cargo se mantiene). `k` = catorcenas ya cobradas a hoy; si hay un periodo en curso (hoy es después de la última catorcena cobrada, o aún no cobra la primera), cuenta como iniciado. Se exige completar hasta un número par de catorcenas, mínimo 2. Ejemplos (catorcena cobrada = 3.5 %): día 14 sin pagar → pendiente 3.5 % + 3.5 % = 7 %; con 3.5 % ya pagado → otros 3.5 %; con 2 catorcenas al corriente, a partir del día siguiente a la 2ª se pide el 7 % del 2º paquete; en la 4ª catorcena cumplida no se agrega nada.
-- Total a pagar = capital pendiente + interés pendiente + multa + interés para completar el paquete (`ix`). Lógica en `liqCalc` (`js/motor/intereses.js`); ventana y registro en `liquidar` y `doLiq` (`js/acciones/abonos.js`).
-- El abono se guarda con la fecha de hoy y las marcas `liq:1` e `ix`; `st` cuenta `ix` como interés pagado por adelantado (suma a interés generado y cobrado), de modo que el préstamo queda en $0 y el capital abonado es exactamente el pendiente. Se anota en el historial del préstamo y en el global. Eliminar ese abono quita también el `ix`.
-- **Reestructura** (decidido el 2026-12-11): también aplica esta regla. El préstamo anterior se liquida con lo mismo que «Liquidar préstamo» (capital + interés pendiente + multa + interés para completar el paquete de 2 catorcenas), calculado a la fecha de la reestructura con `liqRe` (`js/motor/intereses.js`, usa `liqCalc`). Si la fecha es anterior al inicio del préstamo no se agrega el paquete.
-- **Abono manual que deja el capital en $0** (decidido el 2026-12-11): no se bloquea ni se le exige la regla, pero la app **avisa** (`avisoLiq`, `js/motor/intereses.js`) que no se registraría como liquidación, cuánto interés faltaría para completar el paquete y que existe el botón «Liquidar préstamo». Se puede «Registrar de todos modos». No avisa si el abono no deja el capital en $0.
-- Probado en `tests/liquidar.test.js`, `tests/acciones.test.js`, `tests/reestructura.test.js` y `tests/abonos_capital.test.js`.
+## Liquidar préstamo (botón «Liquidar préstamo»)
+- Regla (decidida el 2026-12-30): **dentro de los primeros 28 días** desde la fecha del préstamo (o de la reestructura) se cobra como mínimo la tasa completa (7 %). **Después**, capital + interés pendiente + multa + solo la catorcena vigente. Ya no hay bloques de 28 días.
+- El abono se guarda con `liq:1` e `ix` (interés que faltaba). Las liquidaciones ya registradas no cambian. Lógica en `liqCalc`.
+- Un abono manual que deja el capital en $0 no aplica esta regla: la app solo avisa.
+
+## Eliminar un préstamo (desde el 2026-12-30)
+- **Quitar de la lista:** el disponible y los intereses cobrados no cambian; lo que aún debía ya no se cobra. El préstamo completo se guarda en `S.arch` con sus importes (`q`).
+- **Fue un error / Deshacer la reestructura:** se borra todo, como antes.
 
 ## Clientes (lista compartida de personas, desde 2026-12-12)
 - Los clientes son personas de la lista compartida con Aportaciones y la tienda: **agregar, editar y quitar un cliente exige internet y sesión iniciada**; sin conexión la app avisa y no cambia nada.
@@ -56,15 +56,12 @@ Probado en `tests/primer_cargo.test.js` y `tests/catorcenas.test.js`.
 - **Sin tope por persona** (quitado el 2026-12-09; antes era $5,000). Solo quedan los bloques de $1,000 y el dinero disponible.
 - No se puede prestar más que el **disponible**: capital inicial − lo prestado + lo recibido en abonos (capital, interés y multa cobrada).
 
-## Reestructura
-Si el cliente ya tiene un préstamo vigente, el préstamo nuevo se registra como reestructura (`reest`):
-1. El préstamo anterior se **liquida** con un abono por lo que debe a esa fecha con la misma regla de «Liquidar préstamo»: capital + interés + multa + interés para completar el paquete de 2 catorcenas (`liqRe`). El abono automático lleva `auto` e `ix`.
-2. Se crea un préstamo nuevo por **lo que debía + el efectivo nuevo**, con la tasa que se indique.
-3. Lo que debía (ya con el interés para completar el paquete) más lo nuevo debe quedar en bloques de $1,000 (ya no hay tope por persona). La ventana de reestructura y la de préstamo nuevo muestran ese total.
-4. Ambos préstamos quedan enlazados (`rs0` en el anterior, `prev` y `rs` en el nuevo) y con una nota en su historial.
-5. Un préstamo ligado a una reestructura (`rs`, `rs0` o con más de un tramo) **no se puede editar** (`lockL`): se vuelve a reestructurar. Si fue un error, se elimina el préstamo nuevo.
-6. El abono con que se liquidó el préstamo anterior lleva la marca `auto`; no se puede eliminar a mano.
-7. Eliminar el préstamo **nuevo** reabre el anterior (quita `rs0` y ese abono). Eliminar el **anterior** deja al nuevo sin `prev`. Un préstamo en medio de una cadena (con `rs0` y `prev`) no se elimina hasta quitar el más nuevo. Todo se anota en el historial del préstamo y en el global.
+## Reestructura (regla del 2026-12-30)
+- **No aplica el mínimo** al préstamo anterior: se liquida con capital + interés pendiente + multa (`liqRe`).
+- El préstamo nuevo **siempre cobra en la catorcena inmediata** (tramo con `i:1`): proporcional d/14 sobre el nuevo total, más el proporcional del saldo anterior por los días corridos desde el último cobro (`pr`).
+- Para liquidar el nuevo, los 28 días y el mínimo de 7 % cuentan desde la reestructura, sobre todo el total (más `pr`).
+- Los préstamos reestructurados antes de esta regla conservan sus cobros anteriores.
+- Deuda anterior + dinero nuevo en bloques de $1,000. Ambos préstamos quedan enlazados (`rs0`, `prev`, `rs`) y no se editan. El abono automático (`auto`) no se elimina a mano; eliminar el préstamo nuevo reabre el anterior.
 
 ## Abonos y comprobantes
 - Un abono lleva fecha, monto y, opcionalmente, un comprobante (imagen o PDF).
