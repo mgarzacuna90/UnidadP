@@ -28,6 +28,6 @@ t('avisoLiq: abono que no liquida (debe menos 100): sin aviso', () => assert.str
 t('avisoLiq: abono que deja el capital en $0: avisa y manda a «Liquidar préstamo»', () => { const a = F.avisoLiq(l2, Math.round(s2.debe * 100) / 100, '2026-11-18'); assert(a.includes('capital quedaría en $0') && a.includes('Liquidar préstamo')); assert.strictEqual(F.avisoCap(l2, Math.round(s2.debe * 100) / 100, '2026-11-18'), '') });
 const l3 = Object.assign(prestamo(3000), { fecha: '2026-11-04', tr: [{ f: '2026-11-04', m: 3000, t: 7 }] });
 t('avisoLiq: dice cuánto interés falta para completar el paquete de 2 catorcenas', () => { const a = F.avisoLiq(l3, 3105, '2026-11-18'); assert(a.includes('$105.00') && a.includes('$3,210.00')) });
-t('avisoLiq: si ya no falta interés para el paquete, lo dice', () => { const l4 = prestamo(3000); l4.fecha = '2026-10-21'; l4.tr[0].f = '2026-10-21'; F.setHoy('2026-11-18'); const s4 = F.st(l4), a = F.avisoLiq(l4, Math.round(s4.debe), '2026-11-18'); assert(a.includes('no falta interés para completar el paquete')) });
+t('avisoLiq: si ya no falta interés para el paquete, lo dice', () => { const l4 = prestamo(3000); l4.fecha = '2026-10-07'; l4.tr[0].f = '2026-10-07'; F.setHoy('2026-11-18'); const s4 = F.st(l4), a = F.avisoLiq(l4, Math.round(s4.debe), '2026-11-18'); assert(a.includes('no falta interés')) });
 t('avisoLiq: no modifica los abonos del préstamo', () => { F.avisoLiq(l3, 3105, '2026-11-18'); assert.strictEqual(l3.pagos.length, 0) });
 console.log(`\n${ok} ok, ${mal} fallas`); process.exit(mal ? 1 : 0);
