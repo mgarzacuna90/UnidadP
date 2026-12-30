@@ -10,10 +10,10 @@ const motor = pagos => {
   return m;
 };
 let ok = 0; const t = (n, f) => { f(); ok++; console.log('  ok   ' + n) };
-t('quitar un préstamo pagado en parte: mismo disponible e interés cobrado', () => {
+t('conservar abonos: regresa solo el capital pendiente y se mantiene el interés cobrado', () => {
   const m = motor([{ id: 'a', fecha: '2026-11-18', monto: 605 }]), a = m.run('tot()');
   m.run("quitL('l1')"); const b = m.run('tot()');
-  assert.strictEqual(b.disp, a.disp); assert.strictEqual(b.ip, a.ip); assert.strictEqual(b.pr, 0);
+  assert.strictEqual(a.pr, 2500); assert.strictEqual(b.disp, a.disp + 2500); assert.strictEqual(b.disp, 10105); assert.strictEqual(b.ip, a.ip); assert.strictEqual(b.pr, 0);
   assert.strictEqual(m.run('S.loans.length'), 0); assert.strictEqual(m.run('S.arch[0].pagos.length'), 1);
 });
 t('«fue un error» sigue borrando todo', () => {
