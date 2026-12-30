@@ -4,19 +4,18 @@ const lockL=l=>!!(l.rs||l.rs0||(l.tr&&l.tr.length>1));
 // Abono con el que una reestructura liquidó al préstamo o (marcado auto; en datos viejos se busca por fecha). n = préstamo nuevo.
 function autoPago(o,n){const a=o.pagos.find(p=>p.auto);if(a)return a;if(!(o.hist||[]).some(h=>/^Liquidado por reestructura/.test(h.txt)))return null;return o.pagos.filter(p=>!p.img&&p.fecha==n.fecha).sort((x,y)=>y.monto-x.monto)[0]||null}
 const esAutoPago=(l,p)=>{if(!l.rs0||!p)return false;const n=S.loans.concat(S.arch||[]).find(x=>x.id==l.rs0);return !!n&&autoPago(l,n)===p};
-// Dos formas de borrar: «Quitar de la lista» (el dinero que salió y entró sigue contando; el préstamo queda guardado en S.arch)
-// y «Fue un error» (se borra todo, como si nunca hubiera existido).
+// Al borrar se pregunta por los abonos. Conservarlos: regresa al disponible el capital pendiente, los abonos siguen contando
+// y el préstamo queda guardado en S.arch. Borrarlos: se borra todo, como si nunca hubiera existido.
 function delL(id){const l=S.loans.find(x=>x.id==id);if(!l)return;
-const medio=l.rs0&&l.prev,o=l.prev&&S.loans.concat(S.arch||[]).find(y=>y.id==l.prev),d=st(l).debe;
-const aviso=d>0.5?`<p class="mu"><b>Todavía debe ${M(d)}.</b> Si lo quitas, ya no se le cobrará.</p>`:'';
-let err;if(medio)err='<p class="mu">No se puede eliminar como error: está en medio de una cadena de reestructuras. Primero elimina el préstamo más nuevo.</p>';
+const medio=l.rs0&&l.prev,o=l.prev&&S.loans.concat(S.arch||[]).find(y=>y.id==l.prev),s=st(l);
+let err;if(medio)err='<p class="mu">No se puede eliminar con sus abonos: está en medio de una cadena de reestructuras. Primero elimina el préstamo más nuevo.</p>';
 else if(o)err=`<p class="mu">«Deshacer la reestructura» borra este préstamo y sus abonos; el anterior (${M(o.monto)}) se vuelve a abrir.</p><button class="r" style="padding:9px 14px" onclick="doDelL('${id}')">Deshacer la reestructura</button>`;
-else err=`<p class="mu">«Fue un error» borra el préstamo, sus abonos y comprobantes; el disponible queda como si nunca hubiera existido.</p><button class="r" style="padding:9px 14px" onclick="doDelL('${id}')">Fue un error: borrar todo</button>`;
-modal(`<h3>¿Eliminar este préstamo?</h3><p class="mu">«Quitar de la lista» no cambia el disponible ni los intereses cobrados.</p>${aviso}<button onclick="quitL('${id}')">Quitar de la lista</button>${err}<button class="s" onclick="closeM()">Cancelar</button>`)}
+else err=`<p class="mu">Si borras los abonos, se borran también sus comprobantes y no se puede deshacer.</p><button class="r" style="padding:9px 14px" onclick="doDelL('${id}')">Sí, borrar también los abonos</button>`;
+modal(`<h3>¿Eliminar este préstamo?</h3><p class="mu">¿Quieres borrar también sus abonos?</p><p class="mu">Si los conservas, regresa al disponible el capital pendiente (${M(s.capP)}) y los abonos siguen contando.${s.debe>0.5?' El préstamo ya no se cobrará.':''}</p><button onclick="quitL('${id}')">No, conservar los abonos</button>${err}<button class="s" onclick="closeM()">Cancelar</button>`)}
 function quitL(id){const l=S.loans.find(x=>x.id==id);if(!l)return closeM();
 const s=st(l),ya=P(l.fecha)<=today(),mo=ya?TR(l).filter(t=>P(t.f)<=today()).reduce((a,t)=>a+t.m,0):0;
-l.q=ya?{mo,pag:s.cp+s.ip+s.mc,ip:s.ip,mc:s.mc}:{mo:0,pag:0,ip:0,mc:0};l.quitado=iso(today());
-(S.arch=S.arch||[]).push(l);S.loans=S.loans.filter(x=>x.id!=id);lg('Préstamo quitado de la lista (el dinero se conserva): '+M(l.monto)+' del '+D(P(l.fecha))+' de '+cli(l.cid).nombre);save();closeM();go('loans')}
+l.q=ya?{mo:mo-s.capP,pag:s.cp+s.ip+s.mc,ip:s.ip,mc:s.mc}:{mo:0,pag:0,ip:0,mc:0};l.quitado=iso(today());
+(S.arch=S.arch||[]).push(l);S.loans=S.loans.filter(x=>x.id!=id);lg('Préstamo eliminado conservando sus abonos: '+M(l.monto)+' del '+D(P(l.fecha))+' de '+cli(l.cid).nombre);save();closeM();go('loans')}
 function doDelL(id){const l=S.loans.find(x=>x.id==id);if(!l)return closeM();if(l.rs0&&l.prev)return closeM();
 // si el préstamo anterior se había quitado de la lista, regresa para poder reabrirlo
 const z=l.prev&&(S.arch||[]).find(y=>y.id==l.prev);if(z){S.arch=S.arch.filter(y=>y!==z);delete z.q;delete z.quitado;S.loans.push(z)}
