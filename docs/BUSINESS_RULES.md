@@ -36,8 +36,9 @@ Probado en `tests/primer_cargo.test.js` y `tests/catorcenas.test.js`.
 - Un abono manual que deja el capital en $0 no aplica esta regla: la app solo avisa.
 
 ## Eliminar un préstamo (desde el 2026-12-30)
-- **Quitar de la lista:** el disponible y los intereses cobrados no cambian; lo que aún debía ya no se cobra. El préstamo completo se guarda en `S.arch` con sus importes (`q`).
-- **Fue un error / Deshacer la reestructura:** se borra todo, como antes.
+La app pregunta si también se borran los abonos.
+- **Conservarlos:** regresa al disponible el capital pendiente; los abonos y los intereses cobrados siguen contando. El préstamo se guarda en `S.arch` con sus importes (`q`).
+- **Borrarlos (o deshacer la reestructura):** se borra todo.
 
 ## Clientes (lista compartida de personas, desde 2026-12-12)
 - Los clientes son personas de la lista compartida con Aportaciones y la tienda: **agregar, editar y quitar un cliente exige internet y sesión iniciada**; sin conexión la app avisa y no cambia nada.
