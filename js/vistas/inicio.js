@@ -1,5 +1,5 @@
 // vistas/inicio.js — Pantalla de inicio, proyección y modo socio.
-function tot(){let pr=0,ac=0,ip=0,mc=0,pag=0,mo=0;S.loans.filter(l=>P(l.fecha)<=today()).forEach(l=>{const s=st(l);pr+=s.capP;ac+=s.acc;ip+=s.ip;mc+=s.mc;mo+=TR(l).filter(t=>P(t.f)<=today()).reduce((a,t)=>a+t.m,0);pag+=s.cp+s.ip+s.mc});return{pr,ac,ip,mc,disp:(+S.fondo||0)-mo+pag}}
+function tot(){let pr=0,ac=0,ip=0,mc=0,pag=0,mo=0;S.loans.filter(l=>P(l.fecha)<=today()).forEach(l=>{const s=st(l);pr+=s.capP;ac+=s.acc;ip+=s.ip;mc+=s.mc;mo+=TR(l).filter(t=>P(t.f)<=today()).reduce((a,t)=>a+t.m,0);pag+=s.cp+s.ip+s.mc});(S.arch||[]).forEach(a=>{const q=a.q;mo+=q.mo;pag+=q.pag;ac+=q.ip;ip+=q.ip;mc+=q.mc});return{pr,ac,ip,mc,disp:(+S.fondo||0)-mo+pag}}
 function corteDef(){const t=today(),f=y=>cats(new Date(y,10,30,12),1)[0];let c=f(t.getFullYear());if(c<t)c=f(t.getFullYear()+1);return iso(c)}
 const corte=()=>S.corte||corteDef();
 function proy(c){const C=P(c||corte()),h=today();let ti=0;const L=[];S.loans.forEach(l=>{if(P(l.fecha)>=C)return;const f=futD(l,cats(h,Math.max(0,Math.ceil((C-h)/864e5/14)+1)).filter(d=>d<=C)),i=f.s.acc+f.r.reduce((a,x)=>a+x.int,0);ti+=i;L.push({l,i})});return{C,ti,L}}
