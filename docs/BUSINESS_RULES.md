@@ -75,6 +75,7 @@ La app pregunta si también se borran los abonos.
 - Eliminar un abono recalcula todos los saldos.
 
 ## Proyección y corte
+
 La pantalla de proyección estima el interés hasta una **fecha de corte**. Por defecto es la primera catorcena después del **30 de noviembre** (`corteDef`).
 
 ## Cobros y mensajes
